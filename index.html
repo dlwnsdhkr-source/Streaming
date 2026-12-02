@@ -67,7 +67,7 @@
       <div onclick="resetHome()" class="flex items-center space-x-2 cursor-pointer shrink-0">
         <span class="bg-amber-500 text-black font-black text-xs px-2 py-1 rounded-md">PLAY</span>
         <h1 class="font-extrabold text-base text-white">CleanHub</h1>
-        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.7</span>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.8</span>
       </div>
       <div class="flex items-center space-x-1.5">
         <button onclick="toggleAutoPreview()" id="auto-preview-btn" class="text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1.5 rounded-lg font-extrabold active:scale-95 transition">
@@ -297,7 +297,7 @@
         <button onclick="closePlayer()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-extrabold px-3 py-1.5 rounded-lg">✕ 닫기</button>
       </div>
 
-      <!-- 비디오 + 하단 전용 컨트롤 바 (중앙 버튼 제거됨) -->
+      <!-- 비디오 + 하단 전용 컨트롤 바 -->
       <div id="player-stage" class="w-full shrink-0 bg-black">
         <div id="player-video-box" class="w-full aspect-video bg-black relative overflow-hidden">
           <video id="video-el" class="w-full h-full object-contain" playsinline webkit-playsinline></video>
@@ -313,7 +313,7 @@
           </div>
         </div>
 
-        <!-- 영상 아래 전용 컨트롤 바 (재생 버튼 좌측 하단 고정) -->
+        <!-- 영상 아래 전용 컨트롤 바 -->
         <div class="bg-zinc-950 border-t border-zinc-800/90 px-3 pt-2 pb-2.5 space-y-1.5">
           <input type="range" id="player-seek" min="0" max="100" value="0" step="0.1" class="seek-slider w-full block cursor-pointer">
           <div class="flex items-center justify-between gap-2">
@@ -441,6 +441,8 @@
     let watchHistory = JSON.parse(localStorage.getItem('cleanhub_history') || '[]');
     let watchProgress = JSON.parse(localStorage.getItem('cleanhub_progress') || '{}');
     let autoPreviewEnabled = localStorage.getItem('cleanhub_autopreview') !== 'false';
+    let shortiesSkipSec = parseInt(localStorage.getItem('cleanhub_shorty_skip') ?? '5', 10);
+    if (isNaN(shortiesSkipSec)) shortiesSkipSec = 5;
 
     let currentTab = 'explore';
     let currentQuery = '';
@@ -572,7 +574,7 @@
 
     function copyBackupData() {
       const payload = {
-        version: '2.7',
+        version: '2.8',
         workerUrl,
         favorites,
         savedPlaylists,
@@ -1002,7 +1004,7 @@
       targets.forEach(t => scrollObserver.observe(t));
     }
 
-    // ==================== 카드 렌더링 (중앙 버튼 제거 → 좌측 하단 이동) ====================
+    // ==================== 카드 렌더링 ====================
     function isFav(vkey) { return favorites.some(f => f.vkey === vkey); }
 
     function buildVideoCardHtml(item) {
@@ -1195,7 +1197,7 @@
       loadList(false);
     }
 
-    // ==================== ⚡ 쇼츠 (Shorties) ====================
+    // ==================== ⚡ 쇼츠 (v2.8 인트로 스킵 + 더블탭 ±5초 + 탐색 바) ====================
     function initShortiesTab() {
       if (!workerUrl) { openSettings(); return; }
       if (shortiesItems.length === 0) {
@@ -1204,6 +1206,28 @@
         observeShortiesSlides();
         if (shortiesActiveIdx >= 0) syncShortiesWindow(shortiesActiveIdx);
       }
+    }
+
+    function cycleShortiesSkip() {
+      const steps = [0, 3, 5, 8];
+      const nextIdx = (steps.indexOf(shortiesSkipSec) + 1) % steps.length;
+      shortiesSkipSec = steps[nextIdx];
+      localStorage.setItem('cleanhub_shorty_skip', String(shortiesSkipSec));
+      const label = shortiesSkipSec > 0 ? `⏭ 인트로 +${shortiesSkipSec}초` : '⏭ 스킵 OFF';
+      document.querySelectorAll('.shorty-skip-btn').forEach(btn => {
+        btn.textContent = label;
+        btn.className = shortiesSkipSec > 0
+          ? 'shorty-skip-btn bg-amber-500/90 text-black text-[11px] font-black px-2.5 py-1.5 rounded-full active:scale-95'
+          : 'shorty-skip-btn bg-black/60 backdrop-blur border border-white/15 text-zinc-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95';
+      });
+      if (shortiesSkipSec > 0 && shortiesActiveIdx >= 0) {
+        const curSlide = document.querySelector(`#shorties-container .shorty-slide[data-idx="${shortiesActiveIdx}"]`);
+        const curVid = curSlide && curSlide.querySelector('video.shorty-video');
+        if (curVid && curVid.currentTime < shortiesSkipSec && (!curVid.duration || curVid.duration > shortiesSkipSec + 3)) {
+          try { curVid.currentTime = shortiesSkipSec; } catch (_) {}
+        }
+      }
+      showToast(shortiesSkipSec > 0 ? `쇼츠 앞부분 ${shortiesSkipSec}초 자동 스킵 ON` : '쇼츠 인트로 자동 스킵 OFF');
     }
 
     function unloadShortySlide(idx) {
@@ -1220,6 +1244,7 @@
         video.removeAttribute('src');
         video.load();
         video.dataset.loaded = '';
+        video.dataset.introSkipped = '';
       }
     }
 
@@ -1292,6 +1317,11 @@
 
     function buildShortySlideHtml(item, idx) {
       const faved = item.vkey && isFav(item.vkey);
+      const skipBtnClass = shortiesSkipSec > 0
+        ? 'shorty-skip-btn bg-amber-500/90 text-black text-[11px] font-black px-2.5 py-1.5 rounded-full active:scale-95'
+        : 'shorty-skip-btn bg-black/60 backdrop-blur border border-white/15 text-zinc-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95';
+      const skipBtnText = shortiesSkipSec > 0 ? `⏭ 인트로 +${shortiesSkipSec}초` : '⏭ 스킵 OFF';
+
       return `
         <div class="shorty-slide h-full w-full snap-start relative bg-black flex items-center justify-center overflow-hidden" data-idx="${idx}">
           <video
@@ -1302,7 +1332,8 @@
             loop
             ${shortiesMuted ? 'muted' : ''}
             poster="${proxyUrl(item.thumb)}"
-            onclick="toggleShortyPlay(this)"
+            onclick="handleShortyTap(event, this)"
+            ontimeupdate="syncShortySeekBar(this)"
             onplaying="this.parentElement.querySelector('.shorty-spinner').classList.add('hidden')"
             onwaiting="this.parentElement.querySelector('.shorty-spinner').classList.remove('hidden')"
           ></video>
@@ -1311,11 +1342,20 @@
             <div class="w-9 h-9 border-2 border-amber-500 border-t-transparent rounded-full animate-spin bg-black/40"></div>
           </div>
 
-          <button onclick="refreshShorties()" class="absolute top-3 left-3 z-20 bg-black/60 backdrop-blur border border-white/15 text-zinc-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95">
-            🔄 새로고침
-          </button>
+          <!-- 쇼츠 더블탭 스킵 피드백 -->
+          <div class="shorty-seek-toast hidden pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-black/75 text-white text-xs font-black px-4 py-2 rounded-full backdrop-blur-sm"></div>
 
-          <div class="absolute right-3 bottom-16 z-20 flex flex-col items-center space-y-4">
+          <!-- 좌측 상단: 새로고침 + 인트로 스킵 토글 -->
+          <div class="absolute top-3 left-3 z-20 flex items-center space-x-1.5">
+            <button onclick="refreshShorties()" class="bg-black/60 backdrop-blur border border-white/15 text-zinc-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95">
+              🔄 새로고침
+            </button>
+            <button onclick="cycleShortiesSkip()" class="${skipBtnClass}">
+              ${skipBtnText}
+            </button>
+          </div>
+
+          <div class="absolute right-3 bottom-20 z-20 flex flex-col items-center space-y-4">
             <button onclick="toggleShortiesMute()" class="shorty-mute-btn w-11 h-11 rounded-full bg-black/60 backdrop-blur border border-white/15 flex items-center justify-center text-lg active:scale-90">
               ${shortiesMuted ? '🔇' : '🔊'}
             </button>
@@ -1334,16 +1374,75 @@
             ` : ''}
           </div>
 
-          <div class="absolute left-0 right-16 bottom-0 z-10 p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none">
-            <div class="pointer-events-auto space-y-1">
+          <!-- 하단 제목 & 탐색 바 -->
+          <div class="absolute left-0 right-0 bottom-0 z-10 px-4 pt-8 pb-2.5 bg-gradient-to-t from-black/95 via-black/50 to-transparent pointer-events-none">
+            <div class="pointer-events-auto pr-14 space-y-1">
               <div class="flex items-center space-x-1.5">
                 <span class="bg-amber-500 text-black text-[9px] font-black px-1.5 py-0.5 rounded">SHORTIES #${idx + 1}</span>
-                ${item.channel ? `<button onclick="openChannelFromShorty(${idx})" class="text-xs font-extrabold text-amber-300 truncate max-w-[200px]">📺 ${escapeHtml(item.channel)}</button>` : ''}
+                ${item.channel ? `<button onclick="openChannelFromShorty(${idx})" class="text-xs font-extrabold text-amber-300 truncate max-w-[190px]">📺 ${escapeHtml(item.channel)}</button>` : ''}
               </div>
               <p class="text-sm font-bold text-white line-clamp-2 leading-snug drop-shadow">${escapeHtml(item.title)}</p>
             </div>
+            <div class="pointer-events-auto mt-2 flex items-center space-x-2">
+              <input type="range" min="0" max="100" value="0" step="0.1" oninput="seekShortyFromBar(this)" class="shorty-seek seek-slider flex-1 cursor-pointer">
+              <span class="shorty-time text-[10px] font-mono font-bold text-zinc-300 shrink-0">0:00</span>
+            </div>
           </div>
         </div>`;
+    }
+
+    function syncShortySeekBar(video) {
+      const slide = video.closest('.shorty-slide');
+      if (!slide || !video.duration || isNaN(video.duration)) return;
+      const bar = slide.querySelector('.shorty-seek');
+      const timeEl = slide.querySelector('.shorty-time');
+      if (bar) {
+        bar.max = video.duration;
+        bar.value = video.currentTime || 0;
+      }
+      if (timeEl) {
+        timeEl.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+      }
+    }
+
+    function seekShortyFromBar(inputEl) {
+      const slide = inputEl.closest('.shorty-slide');
+      const video = slide && slide.querySelector('video.shorty-video');
+      if (video) {
+        video.currentTime = parseFloat(inputEl.value) || 0;
+      }
+    }
+
+    let shortyLastTap = 0;
+    let shortyLastSide = '';
+    let shortyTapTimer = null;
+
+    function handleShortyTap(e, video) {
+      const rect = video.getBoundingClientRect();
+      const side = (e.clientX - rect.left) < rect.width / 2 ? 'left' : 'right';
+      const now = Date.now();
+      const slide = video.closest('.shorty-slide');
+      const toastEl = slide && slide.querySelector('.shorty-seek-toast');
+
+      if (now - shortyLastTap < 280 && shortyLastSide === side) {
+        clearTimeout(shortyTapTimer);
+        shortyLastTap = 0;
+        const delta = side === 'left' ? -5 : 5;
+        video.currentTime = Math.max(0, Math.min(video.duration || 9999, (video.currentTime || 0) + delta));
+        if (toastEl) {
+          toastEl.textContent = delta > 0 ? '+5초 ⏩' : '⏪ -5초';
+          toastEl.classList.remove('hidden');
+          clearTimeout(toastEl._t);
+          toastEl._t = setTimeout(() => toastEl.classList.add('hidden'), 600);
+        }
+      } else {
+        shortyLastTap = now;
+        shortyLastSide = side;
+        clearTimeout(shortyTapTimer);
+        shortyTapTimer = setTimeout(() => {
+          toggleShortyPlay(video);
+        }, 250);
+      }
     }
 
     function observeShortiesSlides() {
@@ -1402,16 +1501,26 @@
           item.format = best.format;
           item.fallbackFull = true;
           video.dataset.loaded = '';
+          video.dataset.introSkipped = '';
           loadShortyMedia(video, item, idx, shouldPlay && idx === shortiesActiveIdx);
         }
       } catch (_) {}
     }
 
     function applyShortyStartOffset(video, item) {
-      if (item.startTime > 0 && video.currentTime < item.startTime) {
-        try { video.currentTime = item.startTime; } catch (_) {}
-      } else if (item.fallbackFull && video.duration > 20 && video.currentTime < 6) {
-        try { video.currentTime = Math.min(8, Math.floor(video.duration * 0.15)); } catch (_) {}
+      if (video.dataset.introSkipped === '1') return;
+      const targetStart = item.startTime > 0
+        ? item.startTime
+        : (shortiesSkipSec > 0 ? shortiesSkipSec : (item.fallbackFull ? 8 : 0));
+      if (targetStart <= 0) {
+        video.dataset.introSkipped = '1';
+        return;
+      }
+      if (video.duration && !isNaN(video.duration)) {
+        video.dataset.introSkipped = '1';
+        if (video.duration > targetStart + 3 && video.currentTime < targetStart) {
+          try { video.currentTime = targetStart; } catch (_) {}
+        }
       }
     }
 
@@ -1426,6 +1535,7 @@
       }
 
       video.dataset.loaded = '1';
+      video.dataset.introSkipped = '';
       const src = proxyUrl(item.videoUrl, '&shorty=1');
       if (shortiesHlsMap.has(idx)) {
         try { shortiesHlsMap.get(idx).destroy(); } catch (_) {}
@@ -1438,6 +1548,8 @@
           video.play().catch(() => {});
         }
       };
+
+      video.onloadedmetadata = tryPlayIfActive;
 
       if (item.format === 'hls' || item.videoUrl.includes('.m3u8')) {
         if (Hls.isSupported()) {
@@ -1457,14 +1569,13 @@
           shortiesHlsMap.set(idx, h);
         } else {
           video.src = src;
-          video.onloadedmetadata = tryPlayIfActive;
           video.onerror = () => fallbackExtractShorty(video, item, idx, shouldPlay);
           if (shouldPlay) video.play().catch(() => {});
         }
       } else {
         video.src = src;
-        video.onloadedmetadata = tryPlayIfActive;
         video.oncanplay = () => {
+          applyShortyStartOffset(video, item);
           if (idx === shortiesActiveIdx && currentTab === 'shorties' && video.paused) {
             video.play().catch(() => {});
           }
