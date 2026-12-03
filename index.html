@@ -67,7 +67,7 @@
       <div onclick="resetHome()" class="flex items-center space-x-2 cursor-pointer shrink-0">
         <span class="bg-amber-500 text-black font-black text-xs px-2 py-1 rounded-md">PLAY</span>
         <h1 class="font-extrabold text-base text-white">CleanHub</h1>
-        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.8</span>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.9</span>
       </div>
       <div class="flex items-center space-x-1.5">
         <button onclick="toggleAutoPreview()" id="auto-preview-btn" class="text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1.5 rounded-lg font-extrabold active:scale-95 transition">
@@ -468,6 +468,10 @@
     let infiniteObserver = null;
     let previewDelayTimer = null;
 
+    // 만료 썸네일 자동 복구 대기열
+    const thumbRefreshQueue = [];
+    let activeThumbRefreshes = 0;
+
     // Shorties 상태
     let shortiesItems = [];
     let shortiesPage = 1;
@@ -516,12 +520,77 @@
       return `${workerUrl}/api/proxy?url=${encodeURIComponent(target)}${extra}`;
     }
 
-    window.fallbackThumb = function(imgEl, encodedFallback) {
-      if (imgEl.dataset.fbDone) return;
-      imgEl.dataset.fbDone = '1';
+    function updateStoredThumb(vkey, thumb, thumbHd) {
+      if (!vkey || !thumb) return;
+      let favChanged = false;
+      favorites.forEach(f => {
+        if (f.vkey === vkey) {
+          f.thumb = thumb;
+          f.thumbHd = thumbHd || thumb;
+          favChanged = true;
+        }
+      });
+      if (favChanged) localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites));
+
+      let histChanged = false;
+      watchHistory.forEach(h => {
+        if (h.vkey === vkey) {
+          h.thumb = thumb;
+          h.thumbHd = thumbHd || thumb;
+          histChanged = true;
+        }
+      });
+      if (histChanged) localStorage.setItem('cleanhub_history', JSON.stringify(watchHistory));
+
+      if (lastItemsMap[vkey]) {
+        lastItemsMap[vkey].thumb = thumb;
+        lastItemsMap[vkey].thumbHd = thumbHd || thumb;
+      }
+    }
+
+    window.fallbackThumb = function(imgEl, encodedFallback, vkey) {
+      const step = imgEl.dataset.fbStep || '0';
       const fb = decodeURIComponent(encodedFallback || '');
-      if (fb) imgEl.src = proxyUrl(fb);
+      if (step === '0') {
+        imgEl.dataset.fbStep = '1';
+        if (fb && imgEl.src !== proxyUrl(fb)) {
+          imgEl.src = proxyUrl(fb);
+          return;
+        }
+      }
+      if (imgEl.dataset.fbStep === '1' && vkey && workerUrl) {
+        imgEl.dataset.fbStep = '2';
+        imgEl.classList.add('opacity-0');
+        thumbRefreshQueue.push({ imgEl, vkey });
+        processThumbRefreshQueue();
+        return;
+      }
+      imgEl.classList.add('opacity-0');
     };
+
+    async function processThumbRefreshQueue() {
+      if (activeThumbRefreshes >= 2 || thumbRefreshQueue.length === 0) return;
+      const task = thumbRefreshQueue.shift();
+      activeThumbRefreshes++;
+      try {
+        const res = await fetch(`${workerUrl}/api/extract?vkey=${encodeURIComponent(task.vkey)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const fresh = data.thumb || data.thumbHd;
+          if (fresh) {
+            updateStoredThumb(task.vkey, fresh, data.thumbHd || fresh);
+            if (document.body.contains(task.imgEl)) {
+              task.imgEl.dataset.fbStep = '3';
+              task.imgEl.src = proxyUrl(fresh);
+            }
+          }
+        }
+      } catch (_) {}
+      finally {
+        activeThumbRefreshes--;
+        processThumbRefreshQueue();
+      }
+    }
 
     function updateAutoPreviewBtn() {
       const btn = document.getElementById('auto-preview-btn');
@@ -574,7 +643,7 @@
 
     function copyBackupData() {
       const payload = {
-        version: '2.8',
+        version: '2.9',
         workerUrl,
         favorites,
         savedPlaylists,
@@ -1004,7 +1073,7 @@
       targets.forEach(t => scrollObserver.observe(t));
     }
 
-    // ==================== 카드 렌더링 ====================
+    // ==================== 카드 렌더링 (만료 썸네일 자동 복구 연동) ====================
     function isFav(vkey) { return favorites.some(f => f.vkey === vkey); }
 
     function buildVideoCardHtml(item) {
@@ -1024,13 +1093,14 @@
             onmouseenter="startPreview(this, '${encPreview}')"
             onmouseleave="stopPreview(this)"
             ${item.preview ? `data-preview="${encPreview}"` : ''}
-            class="thumb-wrap relative w-full aspect-video bg-black cursor-pointer active:opacity-95 overflow-hidden"
+            class="thumb-wrap relative w-full aspect-video bg-zinc-950 cursor-pointer active:opacity-95 overflow-hidden"
           >
             <img
               src="${proxyUrl(primaryThumb)}"
-              onerror="fallbackThumb(this, '${encFallbackThumb}')"
+              onload="this.classList.remove('opacity-0')"
+              onerror="fallbackThumb(this, '${encFallbackThumb}', '${item.vkey}')"
               loading="lazy"
-              class="w-full h-full object-cover"
+              class="w-full h-full object-cover transition-opacity duration-200"
             >
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
             <div class="absolute bottom-2.5 left-2.5 pointer-events-none">
@@ -1197,7 +1267,7 @@
       loadList(false);
     }
 
-    // ==================== ⚡ 쇼츠 (v2.8 인트로 스킵 + 더블탭 ±5초 + 탐색 바) ====================
+    // ==================== ⚡ 쇼츠 (인트로 스킵 + 더블탭 ±5초 + 탐색 바) ====================
     function initShortiesTab() {
       if (!workerUrl) { openSettings(); return; }
       if (shortiesItems.length === 0) {
@@ -1661,7 +1731,7 @@
       listWrap.innerHTML = savedPlaylists.map(pl => `
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 flex items-center space-x-3">
           <div onclick="openPlaylistDetail('${pl.id}', false)" class="w-24 aspect-video bg-black rounded-xl overflow-hidden shrink-0 cursor-pointer">
-            ${pl.thumb ? `<img src="${proxyUrl(pl.thumb)}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-lg">📋</div>`}
+            ${pl.thumb ? `<img src="${proxyUrl(pl.thumb)}" onerror="this.classList.add('opacity-0')" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-lg">📋</div>`}
           </div>
           <div onclick="openPlaylistDetail('${pl.id}', false)" class="flex-1 min-w-0 cursor-pointer">
             <h3 class="text-sm font-extrabold text-white truncate">${escapeHtml(pl.title)}</h3>
@@ -2032,6 +2102,7 @@
           channelUrl: data.channelUrl || (known ? (known.channelUrl || '') : ''),
           duration: known ? (known.duration || '') : ''
         };
+        if (data.thumb) updateStoredThumb(vkey, data.thumb, data.thumbHd || data.thumb);
         addToHistory(currentVideoMeta);
         pendingResumeApplied = false;
 
@@ -2064,7 +2135,7 @@
       box.innerHTML = list.map(it => `
         <div onclick="openVideo('${it.vkey}')" class="flex items-center space-x-3 bg-zinc-950/80 hover:bg-zinc-800/80 border border-zinc-800/80 rounded-xl p-2 cursor-pointer active:scale-[0.99] transition">
           <div class="relative w-28 aspect-video bg-black rounded-lg overflow-hidden shrink-0">
-            <img src="${proxyUrl(it.thumbHd || it.thumb)}" onerror="fallbackThumb(this, '${encodeURIComponent(it.thumb || '')}')" loading="lazy" class="w-full h-full object-cover">
+            <img src="${proxyUrl(it.thumbHd || it.thumb)}" onload="this.classList.remove('opacity-0')" onerror="fallbackThumb(this, '${encodeURIComponent(it.thumb || '')}', '${it.vkey}')" loading="lazy" class="w-full h-full object-cover">
             ${it.duration ? `<span class="absolute bottom-1 right-1 bg-black/85 text-[9px] font-bold text-white px-1 rounded">${escapeHtml(it.duration)}</span>` : ''}
           </div>
           <div class="flex-1 min-w-0 space-y-1">
