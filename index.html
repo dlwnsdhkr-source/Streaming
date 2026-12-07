@@ -67,7 +67,7 @@
       <div onclick="resetHome()" class="flex items-center space-x-2 cursor-pointer shrink-0">
         <span class="bg-amber-500 text-black font-black text-xs px-2 py-1 rounded-md">PLAY</span>
         <h1 class="font-extrabold text-base text-white">CleanHub</h1>
-        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.10</span>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.11</span>
       </div>
       <div class="flex items-center space-x-1.5">
         <button onclick="toggleAutoPreview()" id="auto-preview-btn" class="text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1.5 rounded-lg font-extrabold active:scale-95 transition">
@@ -255,7 +255,7 @@
       <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
         <div id="global-dl-progress" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
       </div>
-      <p id="global-dl-detail" class="text-[10px] text-zinc-400 truncate">다른 영상을 보셔도 백그라운드에서 계속 다운로드됩니다.</p>
+      <p id="global-dl-detail" class="text-[10px] text-zinc-400 truncate">다른 탭이나 앱으로 넘어가도 백그라운드에서 계속 다운로드됩니다.</p>
     </div>
   </div>
 
@@ -483,9 +483,136 @@
     const shortiesSeenIds = new Set();
     let shortiesHasMore = true;
 
-    // 백그라운드 다운로드 대기열
+    // 백그라운드 다운로드 대기열 & 백그라운드 유지(KeepAlive)
     const downloadQueue = [];
     let activeDownloadTask = null;
+    let dlWakeLock = null;
+    let dlKeepAliveAudio = null;
+    let dlLockRelease = null;
+
+    // 뒤로가기 종료 방지 가드
+    let backRearmTimer = null;
+    let lastBackPressTime = 0;
+
+    function pushBackGuard() {
+      try {
+        if (!history.state || history.state.cleanhub !== 'guard') {
+          history.pushState({ cleanhub: 'guard' }, '');
+        }
+      } catch (_) {}
+    }
+
+    function initBackButtonGuard() {
+      try {
+        history.replaceState({ cleanhub: 'root' }, '');
+        history.pushState({ cleanhub: 'guard' }, '');
+      } catch (_) {}
+
+      window.addEventListener('popstate', () => {
+        clearTimeout(backRearmTimer);
+
+        if (!document.getElementById('player-modal').classList.contains('hidden')) {
+          closePlayer();
+          pushBackGuard();
+          return;
+        }
+        if (!document.getElementById('genre-modal').classList.contains('hidden')) {
+          closeGenreModal();
+          pushBackGuard();
+          return;
+        }
+        if (!document.getElementById('settings-modal').classList.contains('hidden')) {
+          closeSettings();
+          pushBackGuard();
+          return;
+        }
+        if (currentTab === 'playlists' && !document.getElementById('playlist-detail-wrap').classList.contains('hidden')) {
+          backToPlaylists();
+          pushBackGuard();
+          return;
+        }
+        if (currentTab !== 'explore') {
+          switchTab('explore');
+          pushBackGuard();
+          return;
+        }
+        if (currentChannel.path || currentQuery || currentGenre.value) {
+          resetHome();
+          pushBackGuard();
+          return;
+        }
+        if (activeDownloadTask || downloadQueue.length > 0) {
+          showToast('⚠️ 다운로드 진행 중입니다. 홈 버튼으로 이동해 주세요.');
+          pushBackGuard();
+          return;
+        }
+
+        const now = Date.now();
+        if (now - lastBackPressTime > 2200) {
+          lastBackPressTime = now;
+          showToast('뒤로가기를 한 번 더 누르면 종료됩니다');
+          backRearmTimer = setTimeout(() => {
+            pushBackGuard();
+          }, 2200);
+        }
+      });
+    }
+
+    // 백그라운드 탭/화면 꺼짐에서도 HLS 다운로드 유지
+    function startDownloadKeepAlive() {
+      if ('wakeLock' in navigator && !dlWakeLock) {
+        navigator.wakeLock.request('screen').then(lock => {
+          dlWakeLock = lock;
+          dlWakeLock.addEventListener('release', () => { dlWakeLock = null; });
+        }).catch(() => {});
+      }
+
+      if (navigator.locks && !dlLockRelease) {
+        navigator.locks.request('cleanhub_active_download', () => new Promise(resolve => {
+          dlLockRelease = resolve;
+        })).catch(() => {});
+      }
+
+      if (!dlKeepAliveAudio) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            gain.gain.value = 0.00001;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            dlKeepAliveAudio = { ctx, osc };
+          }
+        } catch (_) {}
+      }
+    }
+
+    function stopDownloadKeepAlive() {
+      if (dlWakeLock) {
+        dlWakeLock.release().catch(() => {});
+        dlWakeLock = null;
+      }
+      if (dlLockRelease) {
+        try { dlLockRelease(); } catch (_) {}
+        dlLockRelease = null;
+      }
+      if (dlKeepAliveAudio) {
+        try {
+          dlKeepAliveAudio.osc.stop();
+          dlKeepAliveAudio.ctx.close();
+        } catch (_) {}
+        dlKeepAliveAudio = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (activeDownloadTask || downloadQueue.length > 0)) {
+        startDownloadKeepAlive();
+      }
+    });
 
     window.addEventListener('beforeunload', (e) => {
       if (activeDownloadTask || downloadQueue.length > 0) {
@@ -643,7 +770,7 @@
 
     function copyBackupData() {
       const payload = {
-        version: '2.10',
+        version: '2.11',
         workerUrl,
         favorites,
         savedPlaylists,
@@ -1073,7 +1200,7 @@
       targets.forEach(t => scrollObserver.observe(t));
     }
 
-    // ==================== 카드 렌더링 (바로 다운로드 + 찜 버튼) ====================
+    // ==================== 카드 렌더링 (바로 최고화질 다운로드 + 찜 버튼) ====================
     function isFav(vkey) { return favorites.some(f => f.vkey === vkey); }
 
     function buildVideoCardHtml(item) {
@@ -1132,7 +1259,7 @@
               </div>
             </div>
             <div class="flex items-center space-x-1.5 shrink-0">
-              <button onclick="quickDownloadByVkey(event, '${item.vkey}', this)" class="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/35 text-emerald-300 flex items-center justify-center text-sm active:scale-90 transition" title="바로 다운로드">
+              <button onclick="quickDownloadByVkey(event, '${item.vkey}', this)" class="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/35 text-emerald-300 flex items-center justify-center text-sm active:scale-90 transition" title="최고 화질 바로 다운로드">
                 📥
               </button>
               <button onclick="toggleFavoriteByVkey('${item.vkey}')" class="w-9 h-9 rounded-xl bg-zinc-800/90 flex items-center justify-center text-base active:scale-90 transition" title="찜하기">
@@ -1149,11 +1276,12 @@
       if (!vkey) return;
       if (btnEl && btnEl.dataset.busy === '1') return;
 
+      startDownloadKeepAlive();
       if (btnEl) {
         btnEl.dataset.busy = '1';
         btnEl.textContent = '⏳';
       }
-      showToast('다운로드 스트림 추출 중...');
+      showToast('최고 화질 스트림 추출 중...');
 
       try {
         const res = await fetch(`${workerUrl}/api/extract?vkey=${encodeURIComponent(vkey)}`);
@@ -1167,8 +1295,9 @@
         const rawTitle = data.title || (known ? known.title : `Video_${vkey}`);
         const safeTitle = rawTitle.slice(0, 40).replace(/[^\w가-힣.-]/g, '_');
 
-        const directMp4 = data.streams.find(s => s.format === 'mp4' && !s.url.includes('.m3u8'));
-        const chosen = directMp4 || data.streams[0];
+        // 무조건 전체 최고 화질 선택 (worker에서 화질 내림차순 정렬됨)
+        const chosen = data.streams[0];
+        const hasMp4Alt = data.streams.some(s => s.format === 'mp4' && !s.url.includes('.m3u8'));
 
         if (chosen.format === 'mp4' && !chosen.url.includes('.m3u8')) {
           const dlUrl = proxyUrl(chosen.url, `&dl=1&name=${encodeURIComponent(safeTitle)}`);
@@ -1178,11 +1307,13 @@
           document.body.appendChild(a);
           a.click();
           a.remove();
-          showToast(`MP4(${chosen.quality}p) 다운로드를 시작했습니다!`);
+          if (!activeDownloadTask && downloadQueue.length === 0) stopDownloadKeepAlive();
+          showToast(`최고 화질 MP4(${chosen.quality}p) 다운로드를 시작했습니다!`);
         } else {
-          enqueueHlsDownload(rawTitle, safeTitle, chosen.url, Boolean(directMp4));
+          enqueueHlsDownload(rawTitle, safeTitle, chosen.url, hasMp4Alt, chosen.quality);
         }
       } catch (err) {
+        if (!activeDownloadTask && downloadQueue.length === 0) stopDownloadKeepAlive();
         showToast(`다운로드 실패: ${err.message}`);
       } finally {
         if (btnEl) {
@@ -1466,10 +1597,8 @@
             <div class="w-9 h-9 border-2 border-amber-500 border-t-transparent rounded-full animate-spin bg-black/40"></div>
           </div>
 
-          <!-- 쇼츠 더블탭 스킵 피드백 -->
           <div class="shorty-seek-toast hidden pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-black/75 text-white text-xs font-black px-4 py-2 rounded-full backdrop-blur-sm"></div>
 
-          <!-- 좌측 상단: 새로고침 + 인트로 스킵 토글 -->
           <div class="absolute top-3 left-3 z-20 flex items-center space-x-1.5">
             <button onclick="refreshShorties()" class="bg-black/60 backdrop-blur border border-white/15 text-zinc-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95">
               🔄 새로고침
@@ -1498,7 +1627,6 @@
             ` : ''}
           </div>
 
-          <!-- 하단 제목 & 탐색 바 -->
           <div class="absolute left-0 right-0 bottom-0 z-10 px-4 pt-8 pb-2.5 bg-gradient-to-t from-black/95 via-black/50 to-transparent pointer-events-none">
             <div class="pointer-events-auto pr-14 space-y-1">
               <div class="flex items-center space-x-1.5">
@@ -1761,7 +1889,8 @@
         a.remove();
         showToast('쇼츠 클립 다운로드를 시작했습니다!');
       } else {
-        enqueueHlsDownload(item.title, safeTitle, item.videoUrl, false);
+        startDownloadKeepAlive();
+        enqueueHlsDownload(item.title, safeTitle, item.videoUrl, false, 'HD');
       }
     }
 
@@ -2318,18 +2447,19 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast('MP4 다운로드를 시작했습니다! (앱을 닫아도 유지)');
+        showToast(`MP4(${stream.quality}p) 다운로드를 시작했습니다! (앱을 닫아도 유지)`);
         return;
       }
 
+      startDownloadKeepAlive();
       const hasMp4Alt = currentStreams.some(s => s.format === 'mp4' && !s.url.includes('.m3u8'));
-      enqueueHlsDownload(rawTitle, safeTitle, stream.url, hasMp4Alt);
+      enqueueHlsDownload(rawTitle, safeTitle, stream.url, hasMp4Alt, stream.quality);
     }
 
-    function enqueueHlsDownload(title, safeTitle, streamUrl, hasMp4Alt) {
+    function enqueueHlsDownload(title, safeTitle, streamUrl, hasMp4Alt, quality = '') {
       downloadQueue.push({
         id: Date.now() + Math.random(),
-        title, safeTitle, streamUrl, hasMp4Alt,
+        title, safeTitle, streamUrl, hasMp4Alt, quality,
         controller: new AbortController(),
         cancelled: false
       });
@@ -2337,7 +2467,8 @@
         updateGlobalDlBar(activeDownloadTask.title, activeDownloadTask.pct || 0, activeDownloadTask.detail || '백그라운드 다운로드 진행 중...');
         showToast(`대기열에 추가됨 (대기 ${downloadQueue.length}건)`);
       } else {
-        showToast('백그라운드 다운로드 시작! 다른 영상을 보셔도 됩니다.');
+        const qLabel = quality ? `(${quality}p) ` : '';
+        showToast(`${qLabel}백그라운드 다운로드 시작! 다른 탭/앱으로 이동해도 유지됩니다.`);
         processDownloadQueue();
       }
     }
@@ -2345,6 +2476,7 @@
     async function processDownloadQueue() {
       if (activeDownloadTask || downloadQueue.length === 0) return;
       activeDownloadTask = downloadQueue.shift();
+      startDownloadKeepAlive();
       activeDownloadTask.pct = 0;
       activeDownloadTask.detail = '재생목록(.m3u8) 분석 중...';
       updateGlobalDlBar(activeDownloadTask.title, 0, activeDownloadTask.detail);
@@ -2423,7 +2555,7 @@
             done++;
             const pct = Math.round((done / segs.length) * 100);
             activeDownloadTask.pct = pct;
-            activeDownloadTask.detail = `백그라운드 병합 중 (${done} / ${segs.length}) · 다른 영상 시청 가능`;
+            activeDownloadTask.detail = `백그라운드 병합 중 (${done} / ${segs.length}) · 다른 탭/앱 이동 가능`;
             updateGlobalDlBar(activeDownloadTask.title, pct, activeDownloadTask.detail);
           }));
         }
@@ -2444,8 +2576,12 @@
         if (e.name !== 'AbortError' && e.message !== 'CANCELLED') showToast(`다운로드 중단: ${e.message}`);
       } finally {
         activeDownloadTask = null;
-        if (downloadQueue.length > 0) processDownloadQueue();
-        else updateGlobalDlBar('', 0, '');
+        if (downloadQueue.length > 0) {
+          processDownloadQueue();
+        } else {
+          stopDownloadKeepAlive();
+          updateGlobalDlBar('', 0, '');
+        }
       }
     }
 
@@ -2454,6 +2590,7 @@
     });
 
     // 초기화
+    initBackButtonGuard();
     updateAutoPreviewBtn();
     renderFilterBars();
     renderQuickSubs();
