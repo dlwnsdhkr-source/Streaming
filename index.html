@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>CleanHub - 안드로이드 전용 플레이어</title>
+  <title>CleanHub v3.0 - 안드로이드 전용 플레이어</title>
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#09090b">
@@ -17,65 +17,63 @@
       -webkit-tap-highlight-color: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", Roboto, sans-serif;
       padding-top: env(safe-area-inset-top);
-      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(7rem + env(safe-area-inset-bottom));
     }
+    body.theme-amoled { background-color: #000000 !important; }
+    body.theme-amoled header, body.theme-amoled nav, body.theme-amoled article { background-color: #000000 !important; border-color: #18181b !important; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .shorties-feed {
       height: calc(100dvh - 7.4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       scroll-snap-type: y mandatory;
     }
-    #player-stage:fullscreen {
-      display: flex;
-      flex-direction: column;
-      background: #000;
-      width: 100vw;
-      height: 100vh;
-    }
-    #player-stage:fullscreen #player-video-box {
-      flex: 1;
-      aspect-ratio: auto;
-      min-height: 0;
-    }
-    input[type="range"].seek-slider {
-      -webkit-appearance: none;
-      appearance: none;
+    #player-stage:fullscreen { display: flex; flex-direction: column; background: #000; width: 100vw; height: 100vh; }
+    #player-stage:fullscreen #player-video-box { flex: 1; aspect-ratio: auto; min-height: 0; }
+    /* 미니 플레이어(접기) 모드 */
+    #player-modal.mini-mode {
+      inset: auto 0.5rem calc(4.2rem + env(safe-area-inset-bottom)) 0.5rem;
       background: transparent;
+      backdrop-filter: none;
+      padding: 0;
+      z-index: 45;
+      pointer-events: none;
     }
-    input[type="range"].seek-slider::-webkit-slider-runnable-track {
-      height: 4px;
-      border-radius: 9999px;
-      background: #3f3f46;
+    #player-modal.mini-mode > div {
+      pointer-events: auto;
+      max-width: 32rem;
+      margin: 0 auto;
+      border-radius: 1rem;
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      flex-direction: row;
+      align-items: center;
+      background: rgba(24, 24, 27, 0.96);
     }
-    input[type="range"].seek-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background: #f59e0b;
-      margin-top: -5px;
-      cursor: pointer;
-    }
+    #player-modal.mini-mode #player-top-header,
+    #player-modal.mini-mode #player-controls-bar,
+    #player-modal.mini-mode #player-scroll-body,
+    #player-modal.mini-mode #gesture-overlay { display: none !important; }
+    #player-modal.mini-mode #player-stage { width: 7.5rem; shrink: 0; }
+    #player-modal.mini-mode #mini-player-bar { display: flex !important; }
+
+    input[type="range"].seek-slider { -webkit-appearance: none; appearance: none; background: transparent; }
+    input[type="range"].seek-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: #3f3f46; }
+    input[type="range"].seek-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: #f59e0b; margin-top: -5px; cursor: pointer; }
   </style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen select-none">
 
   <!-- 상단 헤더 -->
-  <header class="bg-zinc-900/95 backdrop-blur border-b border-zinc-800 sticky top-0 z-30 px-3.5 py-3">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div onclick="resetHome()" class="flex items-center space-x-2 cursor-pointer shrink-0">
-        <span class="bg-amber-500 text-black font-black text-xs px-2 py-1 rounded-md">PLAY</span>
-        <h1 class="font-extrabold text-base text-white">CleanHub</h1>
-        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v2.11</span>
+  <header class="bg-zinc-900/95 backdrop-blur border-b border-zinc-800 sticky top-0 z-30 px-3 py-2.5">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-1.5">
+      <div onclick="resetHome()" class="flex items-center space-x-1.5 cursor-pointer shrink-0">
+        <span class="bg-amber-500 text-black font-black text-[11px] px-1.5 py-0.5 rounded-md">PLAY</span>
+        <h1 class="font-extrabold text-[15px] text-white">CleanHub</h1>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-bold">v3.0</span>
       </div>
-      <div class="flex items-center space-x-1.5">
-        <button onclick="toggleAutoPreview()" id="auto-preview-btn" class="text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1.5 rounded-lg font-extrabold active:scale-95 transition">
-          ▶ 자동미리보기 ON
-        </button>
-        <button onclick="openSettings()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1.5 rounded-lg font-bold">
-          ⚙️
-        </button>
+      <div class="flex items-center space-x-1">
+        <button onclick="toggleGridCols()" id="grid-toggle-btn" class="text-[11px] bg-zinc-800 text-zinc-200 px-2 py-1.5 rounded-lg font-extrabold active:scale-95">⊞ 1열</button>
+        <button onclick="toggleAutoPreview()" id="auto-preview-btn" class="text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2 py-1.5 rounded-lg font-extrabold active:scale-95">▶ 미리보기</button>
+        <button onclick="openSettings()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2 py-1.5 rounded-lg font-bold">⚙️</button>
       </div>
     </div>
   </header>
@@ -85,7 +83,7 @@
     <!-- Worker 미설정 안내 배너 -->
     <div id="setup-banner" class="hidden mx-3 bg-amber-500/15 border border-amber-500/40 rounded-2xl p-4 text-xs text-amber-200 space-y-2">
       <p class="font-extrabold text-sm">⚙️ 먼저 Cloudflare Worker 주소를 연결해 주세요</p>
-      <p class="text-amber-200/80 leading-relaxed">우측 상단 <b>[⚙️]</b>을 눌러 배포한 <code>https://...workers.dev</code> 주소를 입력하면 우회 앱 없이 바로 작동합니다.</p>
+      <p class="text-amber-200/80 leading-relaxed">우측 상단 <b>[⚙️]</b>을 눌러 배포한 <code>https://...workers.dev</code> 주소를 입력해 주세요.</p>
       <button onclick="openSettings()" class="bg-amber-500 text-black font-extrabold px-3 py-2 rounded-xl">지금 주소 입력하기</button>
     </div>
 
@@ -94,30 +92,24 @@
 
       <!-- 검색 & URL 직접 입력 -->
       <form onsubmit="handleSearch(event)" class="flex space-x-2 px-3">
-        <input
-          type="text"
-          id="search-input"
-          placeholder="검색어, 채널명, 영상 또는 플레이리스트 URL..."
-          class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:ring-2 focus:ring-amber-500 outline-none"
-        >
-        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-extrabold px-4 rounded-xl text-xs shrink-0">
-          검색
-        </button>
+        <input type="text" id="search-input" placeholder="검색어, 채널명, 영상 또는 플레이리스트 URL..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:ring-2 focus:ring-amber-500 outline-none">
+        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-extrabold px-4 rounded-xl text-xs shrink-0">검색</button>
       </form>
 
       <!-- 현재 채널 탐색 중 배너 -->
-      <div id="active-channel-bar" class="hidden mx-3 bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
-        <div class="flex items-center space-x-2 min-w-0">
+      <div id="active-channel-bar" class="hidden mx-3 bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center space-x-1.5 min-w-0">
           <span class="text-sm">📺</span>
           <p id="active-channel-label" class="text-xs font-extrabold text-amber-300 truncate">채널 영상 보기</p>
         </div>
-        <div class="flex items-center space-x-1.5 shrink-0">
-          <button onclick="toggleActiveChannelSub()" id="active-channel-sub-btn" class="text-[11px] bg-amber-500 text-black font-extrabold px-2.5 py-1 rounded-lg">⭐ 구독</button>
-          <button onclick="clearChannelFilter()" class="text-[11px] bg-zinc-900 text-zinc-200 font-extrabold px-2.5 py-1 rounded-lg">✕</button>
+        <div class="flex items-center space-x-1 shrink-0">
+          <button onclick="toggleActiveChannelSub()" id="active-channel-sub-btn" class="text-[11px] bg-amber-500 text-black font-extrabold px-2 py-1 rounded-lg">⭐ 구독</button>
+          <button onclick="blockActiveChannel()" class="text-[11px] bg-rose-500/20 text-rose-300 font-extrabold px-2 py-1 rounded-lg">🚫 차단</button>
+          <button onclick="clearChannelFilter()" class="text-[11px] bg-zinc-900 text-zinc-200 font-extrabold px-2 py-1 rounded-lg">✕</button>
         </div>
       </div>
 
-      <!-- 구독 채널 빠른 이동 바 -->
+      <!-- 구독 채널 빠른 이동 바 (+ 통합 피드 버튼) -->
       <div id="quick-subs-wrap" class="hidden px-3">
         <div id="quick-subs-bar" class="flex items-center space-x-1.5 overflow-x-auto pb-0.5 scrollbar-none"></div>
       </div>
@@ -125,25 +117,28 @@
       <!-- 정렬 탭 -->
       <div class="flex items-center space-x-1.5 overflow-x-auto px-3 scrollbar-none">
         <button onclick="setSort('rel')" data-sort="rel" id="sort-rel-btn" class="sort-btn hidden px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">🎯 정확도순</button>
-        <button onclick="setSort('mv')" data-sort="mv" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-amber-500 text-black">🔥 인기순</button>
+        <button onclick="setSort('home')" data-sort="home" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-amber-500 text-black">🏠 메인홈</button>
+        <button onclick="setSort('for_you')" data-sort="for_you" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">✨ 맞춤피드</button>
+        <button onclick="setSort('subs')" data-sort="subs" id="sort-subs-btn" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">⭐ 구독피드</button>
+        <button onclick="setSort('ht')" data-sort="ht" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">⚡ 급상승</button>
+        <button onclick="setSort('mv')" data-sort="mv" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">🔥 인기순</button>
         <button onclick="setSort('cm')" data-sort="cm" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">🆕 최신순</button>
         <button onclick="setSort('tr')" data-sort="tr" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">⭐ 최고평점</button>
-        <button onclick="setSort('ht')" data-sort="ht" class="sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">⚡ 급상승</button>
       </div>
 
       <!-- 기간 선택 버튼 바 -->
-      <div id="period-bar" class="flex items-center space-x-1.5 px-3">
+      <div id="period-bar" class="hidden flex items-center space-x-1.5 px-3">
         <span class="text-[11px] font-bold text-zinc-500 shrink-0 pr-0.5">📅 기간</span>
-        <button onclick="setPeriod('t')" data-period="t" class="period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-zinc-400 border border-zinc-800">오늘</button>
-        <button onclick="setPeriod('w')" data-period="w" class="period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">이번 주</button>
+        <button onclick="setPeriod('t')" data-period="t" class="period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">오늘</button>
+        <button onclick="setPeriod('w')" data-period="w" class="period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-zinc-400 border border-zinc-800">이번 주</button>
         <button onclick="setPeriod('m')" data-period="m" class="period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-zinc-400 border border-zinc-800">이번 달</button>
         <button onclick="setPeriod('a')" data-period="a" class="period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-zinc-400 border border-zinc-800">전체</button>
       </div>
 
-      <!-- 상세 필터 바 (영상 길이 · HD 전용) -->
+      <!-- 상세 필터 바 (영상 길이 · HD · 본 영상 숨기기) -->
       <div id="detail-filter-bar" class="flex items-center space-x-1.5 overflow-x-auto px-3 scrollbar-none">
-        <span class="text-[11px] font-bold text-zinc-500 shrink-0 pr-0.5">⏱️ 길이</span>
-        <button onclick="setDurationFilter('all')" data-dur="all" class="dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-sky-500/20 text-sky-300 border border-sky-500/40">전체</button>
+        <button onclick="toggleHideWatched()" id="hide-watched-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">👁️ 본영상 숨김 OFF</button>
+        <button onclick="setDurationFilter('all')" data-dur="all" class="dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-sky-500/20 text-sky-300 border border-sky-500/40">전체길이</button>
         <button onclick="setDurationFilter('short')" data-dur="short" class="dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">10분 미만</button>
         <button onclick="setDurationFilter('mid')" data-dur="mid" class="dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">10~30분</button>
         <button onclick="setDurationFilter('long')" data-dur="long" class="dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800">30분+</button>
@@ -161,11 +156,14 @@
 
       <!-- 현재 목록 헤더 -->
       <div class="flex items-center justify-between px-3 pt-1">
-        <h2 id="list-heading" class="text-sm font-extrabold text-amber-400 truncate pr-2">🔥 인기 동영상</h2>
-        <span id="page-num" class="text-[11px] font-bold text-zinc-500 shrink-0">1P</span>
+        <h2 id="list-heading" class="text-sm font-extrabold text-amber-400 truncate pr-2">🏠 실시간 메인 홈</h2>
+        <div class="flex items-center space-x-2 shrink-0">
+          <button onclick="loadList(false)" class="text-[11px] text-zinc-400 hover:text-amber-300 font-bold">🔄 새로고침</button>
+          <span id="page-num" class="text-[11px] font-bold text-zinc-500">1P</span>
+        </div>
       </div>
 
-      <!-- 1열 대형 미리보기 피드 -->
+      <!-- 피드 그리드 (1열 / 2열 전환) -->
       <div id="video-grid" class="flex flex-col space-y-5"></div>
 
       <!-- 로딩 / 무한 스크롤 감지 영역 -->
@@ -178,15 +176,18 @@
       </div>
     </section>
 
-    <!-- ==================== 탭 2: ⚡ 쇼츠 (Shorties 세로 스와이프) ==================== -->
+    <!-- ==================== 탭 2: ⚡ 쇼츠 ==================== -->
     <section id="view-shorties" class="hidden -mt-3">
       <div id="shorties-container" class="shorties-feed overflow-y-scroll scrollbar-none bg-black relative"></div>
     </section>
 
-    <!-- ==================== 탭 3: 📋 보관함 (구독 채널 + 플레이리스트) ==================== -->
+    <!-- ==================== 탭 3: 📋 보관함 (구독 + 플레이리스트) ==================== -->
     <section id="view-playlists" class="hidden space-y-4">
       <div class="px-3 space-y-2">
-        <h2 class="text-sm font-extrabold text-amber-400">⭐ 구독 중인 채널</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-amber-400">⭐ 구독 중인 채널</h2>
+          <button onclick="setSort('subs'); switchTab('explore');" class="text-[11px] bg-amber-500/20 text-amber-300 font-extrabold px-2.5 py-1 rounded-lg">통합 피드 보기 ▶</button>
+        </div>
         <div id="subs-list-wrap" class="space-y-2"></div>
       </div>
 
@@ -195,14 +196,8 @@
           <h2 class="text-sm font-extrabold text-emerald-400">📋 플레이리스트 북마크</h2>
           <span class="text-[11px] text-zinc-500 font-bold">로그인 불필요</span>
         </div>
-
         <form onsubmit="addAndOpenPlaylist(event)" class="flex space-x-2">
-          <input
-            type="text"
-            id="playlist-url-input"
-            placeholder="플레이리스트 URL 또는 숫자 ID 입력 후 저장..."
-            class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none"
-          >
+          <input type="text" id="playlist-url-input" placeholder="플레이리스트 URL 또는 숫자 ID 입력 후 저장..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none">
           <button type="submit" class="bg-emerald-600 text-white font-extrabold px-3.5 rounded-xl text-xs shrink-0">+ 열기</button>
         </form>
       </div>
@@ -210,20 +205,44 @@
       <div id="playlists-list-wrap" class="px-3 space-y-2.5"></div>
 
       <div id="playlist-detail-wrap" class="hidden space-y-3">
-        <div class="px-3 flex items-center justify-between">
-          <button onclick="backToPlaylists()" class="text-xs bg-zinc-800 text-zinc-200 font-extrabold px-3 py-1.5 rounded-lg">◀ 목록으로</button>
-          <h3 id="playlist-detail-title" class="text-xs font-extrabold text-amber-400 truncate max-w-[60%]">플레이리스트</h3>
+        <div class="px-3 flex items-center justify-between gap-2">
+          <button onclick="backToPlaylists()" class="text-xs bg-zinc-800 text-zinc-200 font-extrabold px-3 py-1.5 rounded-lg shrink-0">◀ 목록</button>
+          <h3 id="playlist-detail-title" class="text-xs font-extrabold text-amber-400 truncate flex-1 text-center">플레이리스트</h3>
+          <button onclick="toggleBatchMode('playlist')" class="text-[11px] bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">☑️ 일괄받기</button>
+        </div>
+        <div id="playlist-batch-bar" class="hidden mx-3 bg-emerald-950/70 border border-emerald-500/40 rounded-xl p-2.5 flex items-center justify-between">
+          <span id="playlist-batch-count" class="text-xs font-extrabold text-emerald-300">0개 선택됨</span>
+          <div class="flex space-x-1.5">
+            <button onclick="selectAllBatch('playlist')" class="text-[11px] bg-zinc-800 text-zinc-200 px-2.5 py-1 rounded-lg font-bold">전체선택</button>
+            <button onclick="runBatchDownload()" class="text-[11px] bg-emerald-500 text-black px-3 py-1 rounded-lg font-black">📥 일괄 다운로드</button>
+          </div>
         </div>
         <div id="playlist-videos-grid" class="flex flex-col space-y-5"></div>
       </div>
     </section>
 
-    <!-- ==================== 탭 4: ❤️ 찜한 영상 ==================== -->
+    <!-- ==================== 탭 4: ❤️ 찜한 영상 (폴더 + 일괄 다운로드) ==================== -->
     <section id="view-favorites" class="hidden space-y-3">
       <div class="flex items-center justify-between px-3">
         <h2 class="text-sm font-extrabold text-rose-400">❤️ 찜한 영상 보관함</h2>
-        <button onclick="clearFavorites()" class="text-xs text-zinc-400 hover:text-rose-400 font-bold">전체 삭제</button>
+        <div class="flex items-center space-x-2">
+          <button onclick="toggleBatchMode('favorites')" class="text-[11px] bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-extrabold px-2.5 py-1 rounded-lg">☑️ 일괄받기</button>
+          <button onclick="clearFavorites()" class="text-xs text-zinc-400 hover:text-rose-400 font-bold">비우기</button>
+        </div>
       </div>
+
+      <!-- 찜 폴더 바 -->
+      <div id="fav-folders-bar" class="flex items-center space-x-1.5 overflow-x-auto px-3 scrollbar-none"></div>
+
+      <!-- 찜 일괄 다운로드 바 -->
+      <div id="favorites-batch-bar" class="hidden mx-3 bg-emerald-950/70 border border-emerald-500/40 rounded-xl p-2.5 flex items-center justify-between">
+        <span id="favorites-batch-count" class="text-xs font-extrabold text-emerald-300">0개 선택됨</span>
+        <div class="flex space-x-1.5">
+          <button onclick="selectAllBatch('favorites')" class="text-[11px] bg-zinc-800 text-zinc-200 px-2.5 py-1 rounded-lg font-bold">전체선택</button>
+          <button onclick="runBatchDownload()" class="text-[11px] bg-emerald-500 text-black px-3 py-1 rounded-lg font-black">📥 일괄 다운로드</button>
+        </div>
+      </div>
+
       <div id="favorites-grid" class="flex flex-col space-y-5"></div>
     </section>
 
@@ -286,15 +305,19 @@
     </div>
   </nav>
 
-  <!-- ==================== 유튜브 스타일 팝업 플레이어 모달 ==================== -->
-  <div id="player-modal" onclick="if(event.target===this) closePlayer()" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden flex items-center justify-center sm:p-4">
+  <!-- ==================== 팝업 / 미니 플레이어 모달 ==================== -->
+  <div id="player-modal" onclick="if(event.target===this && !isPlayerMinimized) closePlayer()" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden flex items-center justify-center sm:p-4">
     <div class="bg-zinc-900 border border-zinc-800 sm:rounded-2xl w-full max-w-2xl max-h-[95vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="flex items-center justify-between px-4 py-2.5 bg-zinc-950 border-b border-zinc-800 shrink-0">
+      <!-- 상단 바 (접기 + 닫기) -->
+      <div id="player-top-header" class="flex items-center justify-between px-3.5 py-2.5 bg-zinc-950 border-b border-zinc-800 shrink-0 gap-2">
         <div class="flex items-center space-x-2 overflow-hidden">
-          <span class="bg-amber-500 text-black font-black text-[10px] px-1.5 py-0.5 rounded">PLAYER</span>
+          <span class="bg-amber-500 text-black font-black text-[10px] px-1.5 py-0.5 rounded shrink-0">PLAYER</span>
           <span id="player-channel-top" onclick="openFromPlayerChannel()" class="text-xs font-bold text-amber-400 truncate cursor-pointer hover:underline">채널 정보</span>
         </div>
-        <button onclick="closePlayer()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-extrabold px-3 py-1.5 rounded-lg">✕ 닫기</button>
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <button onclick="minimizePlayer()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-extrabold px-2.5 py-1.5 rounded-lg">🗕 접기</button>
+          <button onclick="closePlayer()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-extrabold px-2.5 py-1.5 rounded-lg">✕ 닫기</button>
+        </div>
       </div>
 
       <!-- 비디오 + 하단 전용 컨트롤 바 -->
@@ -306,6 +329,17 @@
           <div id="gesture-seek-left" class="hidden pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 z-20 bg-black/75 text-white text-xs font-black px-3.5 py-2 rounded-full backdrop-blur-sm">⏪ -10초</div>
           <div id="gesture-seek-right" class="hidden pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 z-20 bg-black/75 text-white text-xs font-black px-3.5 py-2 rounded-full backdrop-blur-sm">+10초 ⏩</div>
           <div id="gesture-speed-badge" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-amber-500 text-black text-[11px] font-black px-3 py-1 rounded-full shadow-lg">⚡ 2.0x 배속 재생 중</div>
+          <div id="gesture-hud-badge" class="hidden pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-black/80 text-amber-300 text-xs font-black px-4 py-2 rounded-full backdrop-blur-sm"></div>
+
+          <!-- 자동 연속 재생 5초 카운트다운 오버레이 -->
+          <div id="upnext-overlay" class="hidden absolute inset-0 z-30 bg-black/85 flex flex-col items-center justify-center p-4 space-y-2.5 text-center">
+            <p class="text-[11px] font-extrabold text-amber-400">⏭ 다음 추천 영상 자동 재생 (<span id="upnext-sec">5</span>초)</p>
+            <p id="upnext-title" class="text-xs font-bold text-white line-clamp-2 max-w-xs"></p>
+            <div class="flex space-x-2">
+              <button onclick="playUpNextNow()" class="bg-amber-500 text-black text-xs font-black px-4 py-2 rounded-xl">지금 재생</button>
+              <button onclick="cancelUpNext()" class="bg-zinc-800 text-zinc-200 text-xs font-extrabold px-4 py-2 rounded-xl">취소</button>
+            </div>
+          </div>
 
           <div id="player-loading" class="hidden absolute inset-0 z-30 bg-black/80 flex flex-col items-center justify-center space-y-2">
             <div class="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
@@ -314,7 +348,7 @@
         </div>
 
         <!-- 영상 아래 전용 컨트롤 바 -->
-        <div class="bg-zinc-950 border-t border-zinc-800/90 px-3 pt-2 pb-2.5 space-y-1.5">
+        <div id="player-controls-bar" class="bg-zinc-950 border-t border-zinc-800/90 px-3 pt-2 pb-2.5 space-y-1.5">
           <input type="range" id="player-seek" min="0" max="100" value="0" step="0.1" class="seek-slider w-full block cursor-pointer">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center space-x-2">
@@ -329,7 +363,19 @@
         </div>
       </div>
 
-      <!-- 하단 컨트롤 + 관련 추천 영상 -->
+      <!-- 미니 플레이어 바 (접기 모드에서만 표시) -->
+      <div id="mini-player-bar" class="hidden flex-1 min-w-0 px-3 py-2 items-center justify-between gap-2">
+        <div onclick="restorePlayer()" class="flex-1 min-w-0 cursor-pointer">
+          <p id="mini-player-title" class="text-xs font-extrabold text-white truncate">재생 중...</p>
+          <p class="text-[10px] text-amber-400 font-bold">터치해서 전체 팝업 열기 ▲</p>
+        </div>
+        <div class="flex items-center space-x-1 shrink-0">
+          <button onclick="toggleVideoPlay()" id="mini-play-btn" class="w-8 h-8 rounded-lg bg-zinc-800 text-white text-xs font-black">⏸</button>
+          <button onclick="closePlayer()" class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-300 text-xs font-black">✕</button>
+        </div>
+      </div>
+
+      <!-- 하단 컨트롤 + 타임스탬프 + A-B 반복 + 관련 추천 영상 -->
       <div id="player-scroll-body" class="p-4 space-y-3 overflow-y-auto">
         <div class="flex items-start justify-between gap-3">
           <div class="flex-1 min-w-0">
@@ -339,9 +385,7 @@
                 <span>📺</span>
                 <span id="player-channel-name"></span>
               </button>
-              <button id="player-sub-btn" onclick="togglePlayerChannelSub()" class="hidden text-[11px] font-extrabold bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-full">
-                ⭐ 구독
-              </button>
+              <button id="player-sub-btn" onclick="togglePlayerChannelSub()" class="hidden text-[11px] font-extrabold bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-full">⭐ 구독</button>
             </div>
           </div>
           <button onclick="toggleCurrentFavorite()" id="player-fav-btn" class="text-xl w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center shrink-0 active:scale-90 transition">🤍</button>
@@ -358,11 +402,21 @@
           </select>
         </div>
 
+        <!-- 하이라이트 타임스탬프 / A-B 구간 반복 / 자동 연속 재생 바 -->
+        <div class="flex items-center space-x-1.5 overflow-x-auto scrollbar-none">
+          <button onclick="addHighlightBookmark()" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-[11px] font-extrabold shrink-0">🔖 시점저장</button>
+          <button onclick="cycleAbLoop()" id="ab-loop-btn" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-extrabold shrink-0">🔁 A-B 반복</button>
+          <button onclick="toggleAutoPlayNext()" id="auto-next-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold shrink-0">⏭ 연속재생 ON</button>
+        </div>
+
+        <!-- 저장된 타임스탬프 목록 -->
+        <div id="player-bookmarks-bar" class="hidden flex items-center flex-wrap gap-1.5"></div>
+
         <button onclick="downloadCurrent()" id="dl-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white py-3 rounded-xl font-extrabold text-xs transition">
           📥 현재 화질 백그라운드 다운로드
         </button>
 
-        <p class="text-[10px] text-zinc-500 text-center">💡 팁: 영상 좌/우 두 번 터치 ±10초 · 길게 누르기 2배속 · 자동 이어보기 지원</p>
+        <p class="text-[10px] text-zinc-500 text-center">💡 좌/우 더블탭 ±10초 · 길게 누르기 2배속 · 좌/우 위아래 스와이프 밝기/볼륨</p>
 
         <!-- 관련 추천 영상 영역 -->
         <div id="player-related-wrap" class="hidden pt-3 border-t border-zinc-800 space-y-2.5">
@@ -384,11 +438,11 @@
     </div>
   </div>
 
-  <!-- 설정 & 데이터 백업/복원 모달 -->
+  <!-- 설정 & 화질프리셋 & 테마 & 블랙리스트 & 백업 모달 -->
   <div id="settings-modal" onclick="if(event.target===this) closeSettings()" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
-        <h3 class="font-extrabold text-sm text-white">⚙️ 서버 설정 & 데이터 백업</h3>
+        <h3 class="font-extrabold text-sm text-white">⚙️ CleanHub v3.0 설정</h3>
         <button onclick="closeSettings()" class="text-zinc-400 text-lg">✕</button>
       </div>
 
@@ -398,15 +452,37 @@
         <button onclick="saveSettings()" class="w-full bg-amber-500 text-black font-extrabold py-2.5 rounded-xl text-xs">서버 주소 저장</button>
       </div>
 
+      <div class="pt-3 border-t border-zinc-800 space-y-2 text-xs">
+        <label class="block text-amber-300 font-extrabold">📥 기본 바로 다운로드 화질</label>
+        <select id="dl-preset-select" onchange="saveDlPreset(this.value)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-white font-bold outline-none">
+          <option value="max">최고 화질 (4K / 1080p 우선)</option>
+          <option value="1080">1080p 이하 최고 화질</option>
+          <option value="720">720p 이하 (빠른 용량 절약)</option>
+        </select>
+      </div>
+
+      <div class="pt-3 border-t border-zinc-800 space-y-2 text-xs">
+        <label class="block text-sky-300 font-extrabold">🎨 화면 테마</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setThemeMode('dark')" id="theme-dark-btn" class="py-2 rounded-xl font-extrabold border">다크 (기본)</button>
+          <button onclick="setThemeMode('amoled')" id="theme-amoled-btn" class="py-2 rounded-xl font-extrabold border">AMOLED 블랙</button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-zinc-800 space-y-2 text-xs">
+        <p class="font-extrabold text-rose-400">🚫 키워드 / 채널 차단 (블랙리스트)</p>
+        <div class="flex space-x-1.5">
+          <input type="text" id="block-kw-input" placeholder="숨길 단어나 채널명 입력..." class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none">
+          <button onclick="addBlockedKeyword()" class="bg-rose-600 text-white font-extrabold px-3 rounded-xl">추가</button>
+        </div>
+        <div id="blacklist-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
       <div class="pt-3 border-t border-zinc-800 space-y-2.5 text-xs">
-        <p class="font-extrabold text-emerald-400">💾 내 기록 백업 / 복원 (찜 · 구독 · 플리 · 이어보기)</p>
-        <button onclick="copyBackupData()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-extrabold py-2.5 rounded-xl">
-          📋 현재 기록 백업 코드 복사하기
-        </button>
+        <p class="font-extrabold text-emerald-400">💾 전체 데이터 백업 / 복원</p>
+        <button onclick="copyBackupData()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-extrabold py-2.5 rounded-xl">📋 현재 기록 백업 코드 복사하기</button>
         <textarea id="restore-data-input" rows="3" placeholder="백업해 둔 JSON 코드를 여기에 붙여넣고 복원을 누르세요..." class="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-2.5 text-[11px] font-mono text-zinc-200 outline-none"></textarea>
-        <button onclick="restoreBackupData()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl">
-          📥 백업 코드로 데이터 복원하기
-        </button>
+        <button onclick="restoreBackupData()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl">📥 백업 코드로 데이터 복원하기</button>
       </div>
     </div>
   </div>
@@ -414,9 +490,7 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-amber-500 text-black text-xs font-extrabold px-4 py-2 rounded-full shadow-lg hidden z-[70] whitespace-nowrap"></div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 
     const PRESET_GENRES = [
       { label: '전체', value: '' },
@@ -430,45 +504,69 @@
       { label: '✨ 4K/HD', value: '4k' },
       { label: '🌳 야외', value: 'public' }
     ];
-
-    const SORT_LABELS = { rel: '🎯 정확도순', mv: '🔥 인기순', cm: '🆕 최신순', tr: '⭐ 최고평점', ht: '⚡ 급상승' };
+    const SORT_LABELS = { home: '🏠 실시간 메인 홈', for_you: '✨ 나만의 맞춤 피드', subs: '⭐ 구독 채널 통합 피드', rel: '🎯 정확도순', ht: '⚡ 급상승', mv: '🔥 인기순', cm: '🆕 최신순', tr: '⭐ 최고평점' };
     const PERIOD_LABELS = { t: '오늘', w: '이번 주', m: '이번 달', a: '전체' };
 
     let workerUrl = localStorage.getItem('cleanhub_worker_url') || '';
     let savedPlaylists = JSON.parse(localStorage.getItem('cleanhub_saved_playlists') || '[]');
     let subscribedChannels = JSON.parse(localStorage.getItem('cleanhub_subs') || '[]');
     let favorites = JSON.parse(localStorage.getItem('cleanhub_favorites') || '[]');
+    let favFolders = JSON.parse(localStorage.getItem('cleanhub_fav_folders') || '["⭐ 베스트","📌 나중에 보기"]');
     let watchHistory = JSON.parse(localStorage.getItem('cleanhub_history') || '[]');
     let watchProgress = JSON.parse(localStorage.getItem('cleanhub_progress') || '{}');
+    let videoBookmarks = JSON.parse(localStorage.getItem('cleanhub_bookmarks') || '{}');
+    let downloadedVkeys = JSON.parse(localStorage.getItem('cleanhub_downloaded') || '[]');
+    let blockedKeywords = JSON.parse(localStorage.getItem('cleanhub_blocked_kw') || '[]');
+    let blockedChannels = JSON.parse(localStorage.getItem('cleanhub_blocked_ch') || '[]');
+
     let autoPreviewEnabled = localStorage.getItem('cleanhub_autopreview') !== 'false';
+    let hideWatched = localStorage.getItem('cleanhub_hide_watched') === 'true';
+    let gridCols = parseInt(localStorage.getItem('cleanhub_grid_cols') || '1', 10);
+    let dlQualityPreset = localStorage.getItem('cleanhub_dl_preset') || 'max';
+    let themeMode = localStorage.getItem('cleanhub_theme') || 'dark';
+    let autoPlayNext = localStorage.getItem('cleanhub_autonext') !== 'false';
     let shortiesSkipSec = parseInt(localStorage.getItem('cleanhub_shorty_skip') ?? '5', 10);
     if (isNaN(shortiesSkipSec)) shortiesSkipSec = 5;
 
     let currentTab = 'explore';
     let currentQuery = '';
-    let currentSort = 'mv';
-    let currentPeriod = 'w';
+    let currentSort = 'home';
+    let currentPeriod = 't';
     let currentDuration = 'all';
     let hdOnly = false;
     let currentGenre = { label: '전체', value: '' };
     let currentChannel = { name: '', path: '' };
+    let currentFavFolder = '전체';
     let currentPage = 1;
     let isLoadingList = false;
     let hasMoreItems = true;
     let lastItemsMap = {};
+    let currentPlaylistItems = [];
 
+    // 일괄 선택 상태
+    let batchModeScope = '';
+    const batchSelected = new Set();
+
+    // 플레이어 상태
     let hls = null;
     let currentStreams = [];
     let currentVideoMeta = null;
+    let currentRelatedList = [];
     let pendingResumeApplied = false;
     let isSeekingBar = false;
+    let isPlayerMinimized = false;
+    let playerBrightness = 1.0;
+    let abLoopA = null;
+    let abLoopB = null;
+    let upNextTimer = null;
+    let upNextTarget = null;
+
     let cachedAllCategories = null;
     let activePreviewContainer = null;
     let scrollObserver = null;
     let infiniteObserver = null;
     let previewDelayTimer = null;
 
-    // 만료 썸네일 자동 복구 대기열
     const thumbRefreshQueue = [];
     let activeThumbRefreshes = 0;
 
@@ -483,7 +581,7 @@
     const shortiesSeenIds = new Set();
     let shortiesHasMore = true;
 
-    // 백그라운드 다운로드 대기열 & 백그라운드 유지(KeepAlive)
+    // 백그라운드 다운로드 대기열
     const downloadQueue = [];
     let activeDownloadTask = null;
     let dlWakeLock = null;
@@ -495,84 +593,37 @@
     let lastBackPressTime = 0;
 
     function pushBackGuard() {
-      try {
-        if (!history.state || history.state.cleanhub !== 'guard') {
-          history.pushState({ cleanhub: 'guard' }, '');
-        }
-      } catch (_) {}
+      try { if (!history.state || history.state.cleanhub !== 'guard') history.pushState({ cleanhub: 'guard' }, ''); } catch (_) {}
     }
 
     function initBackButtonGuard() {
-      try {
-        history.replaceState({ cleanhub: 'root' }, '');
-        history.pushState({ cleanhub: 'guard' }, '');
-      } catch (_) {}
-
+      try { history.replaceState({ cleanhub: 'root' }, ''); history.pushState({ cleanhub: 'guard' }, ''); } catch (_) {}
       window.addEventListener('popstate', () => {
         clearTimeout(backRearmTimer);
-
-        if (!document.getElementById('player-modal').classList.contains('hidden')) {
-          closePlayer();
-          pushBackGuard();
-          return;
-        }
-        if (!document.getElementById('genre-modal').classList.contains('hidden')) {
-          closeGenreModal();
-          pushBackGuard();
-          return;
-        }
-        if (!document.getElementById('settings-modal').classList.contains('hidden')) {
-          closeSettings();
-          pushBackGuard();
-          return;
-        }
-        if (currentTab === 'playlists' && !document.getElementById('playlist-detail-wrap').classList.contains('hidden')) {
-          backToPlaylists();
-          pushBackGuard();
-          return;
-        }
-        if (currentTab !== 'explore') {
-          switchTab('explore');
-          pushBackGuard();
-          return;
-        }
-        if (currentChannel.path || currentQuery || currentGenre.value) {
-          resetHome();
-          pushBackGuard();
-          return;
-        }
-        if (activeDownloadTask || downloadQueue.length > 0) {
-          showToast('⚠️ 다운로드 진행 중입니다. 홈 버튼으로 이동해 주세요.');
-          pushBackGuard();
-          return;
-        }
-
+        if (!document.getElementById('player-modal').classList.contains('hidden') && !isPlayerMinimized) { minimizePlayer(); pushBackGuard(); return; }
+        if (!document.getElementById('genre-modal').classList.contains('hidden')) { closeGenreModal(); pushBackGuard(); return; }
+        if (!document.getElementById('settings-modal').classList.contains('hidden')) { closeSettings(); pushBackGuard(); return; }
+        if (batchModeScope) { exitBatchMode(); pushBackGuard(); return; }
+        if (currentTab === 'playlists' && !document.getElementById('playlist-detail-wrap').classList.contains('hidden')) { backToPlaylists(); pushBackGuard(); return; }
+        if (currentTab !== 'explore') { switchTab('explore'); pushBackGuard(); return; }
+        if (currentChannel.path || currentQuery || currentGenre.value || currentSort !== 'home') { resetHome(); pushBackGuard(); return; }
+        if (activeDownloadTask || downloadQueue.length > 0) { showToast('⚠️ 다운로드 진행 중입니다. 홈 버튼으로 이동해 주세요.'); pushBackGuard(); return; }
         const now = Date.now();
         if (now - lastBackPressTime > 2200) {
           lastBackPressTime = now;
           showToast('뒤로가기를 한 번 더 누르면 종료됩니다');
-          backRearmTimer = setTimeout(() => {
-            pushBackGuard();
-          }, 2200);
+          backRearmTimer = setTimeout(() => pushBackGuard(), 2200);
         }
       });
     }
 
-    // 백그라운드 탭/화면 꺼짐에서도 HLS 다운로드 유지
     function startDownloadKeepAlive() {
       if ('wakeLock' in navigator && !dlWakeLock) {
-        navigator.wakeLock.request('screen').then(lock => {
-          dlWakeLock = lock;
-          dlWakeLock.addEventListener('release', () => { dlWakeLock = null; });
-        }).catch(() => {});
+        navigator.wakeLock.request('screen').then(lock => { dlWakeLock = lock; dlWakeLock.addEventListener('release', () => { dlWakeLock = null; }); }).catch(() => {});
       }
-
       if (navigator.locks && !dlLockRelease) {
-        navigator.locks.request('cleanhub_active_download', () => new Promise(resolve => {
-          dlLockRelease = resolve;
-        })).catch(() => {});
+        navigator.locks.request('cleanhub_active_download', () => new Promise(resolve => { dlLockRelease = resolve; })).catch(() => {});
       }
-
       if (!dlKeepAliveAudio) {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -581,9 +632,7 @@
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             gain.gain.value = 0.00001;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
+            osc.connect(gain); gain.connect(ctx.destination); osc.start();
             dlKeepAliveAudio = { ctx, osc };
           }
         } catch (_) {}
@@ -591,34 +640,16 @@
     }
 
     function stopDownloadKeepAlive() {
-      if (dlWakeLock) {
-        dlWakeLock.release().catch(() => {});
-        dlWakeLock = null;
-      }
-      if (dlLockRelease) {
-        try { dlLockRelease(); } catch (_) {}
-        dlLockRelease = null;
-      }
-      if (dlKeepAliveAudio) {
-        try {
-          dlKeepAliveAudio.osc.stop();
-          dlKeepAliveAudio.ctx.close();
-        } catch (_) {}
-        dlKeepAliveAudio = null;
-      }
+      if (dlWakeLock) { dlWakeLock.release().catch(() => {}); dlWakeLock = null; }
+      if (dlLockRelease) { try { dlLockRelease(); } catch (_) {} dlLockRelease = null; }
+      if (dlKeepAliveAudio) { try { dlKeepAliveAudio.osc.stop(); dlKeepAliveAudio.ctx.close(); } catch (_) {} dlKeepAliveAudio = null; }
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && (activeDownloadTask || downloadQueue.length > 0)) {
-        startDownloadKeepAlive();
-      }
+      if (document.visibilityState === 'visible' && (activeDownloadTask || downloadQueue.length > 0)) startDownloadKeepAlive();
     });
-
     window.addEventListener('beforeunload', (e) => {
-      if (activeDownloadTask || downloadQueue.length > 0) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
+      if (activeDownloadTask || downloadQueue.length > 0) { e.preventDefault(); e.returnValue = ''; }
     });
 
     function showToast(msg) {
@@ -630,49 +661,33 @@
     }
 
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
     function formatTime(sec) {
       sec = Math.max(0, Math.floor(sec || 0));
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${m}:${String(s).padStart(2, '0')}`;
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     }
 
     function proxyUrl(target, extra = '') {
-      if (!target) return '';
-      return `${workerUrl}/api/proxy?url=${encodeURIComponent(target)}${extra}`;
+      return target ? `${workerUrl}/api/proxy?url=${encodeURIComponent(target)}${extra}` : '';
+    }
+
+    function markVideoDownloaded(vkey) {
+      if (!vkey || downloadedVkeys.includes(vkey)) return;
+      downloadedVkeys.unshift(vkey);
+      if (downloadedVkeys.length > 500) downloadedVkeys = downloadedVkeys.slice(0, 500);
+      localStorage.setItem('cleanhub_downloaded', JSON.stringify(downloadedVkeys));
     }
 
     function updateStoredThumb(vkey, thumb, thumbHd) {
       if (!vkey || !thumb) return;
-      let favChanged = false;
-      favorites.forEach(f => {
-        if (f.vkey === vkey) {
-          f.thumb = thumb;
-          f.thumbHd = thumbHd || thumb;
-          favChanged = true;
-        }
-      });
-      if (favChanged) localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites));
-
-      let histChanged = false;
-      watchHistory.forEach(h => {
-        if (h.vkey === vkey) {
-          h.thumb = thumb;
-          h.thumbHd = thumbHd || thumb;
-          histChanged = true;
-        }
-      });
-      if (histChanged) localStorage.setItem('cleanhub_history', JSON.stringify(watchHistory));
-
-      if (lastItemsMap[vkey]) {
-        lastItemsMap[vkey].thumb = thumb;
-        lastItemsMap[vkey].thumbHd = thumbHd || thumb;
-      }
+      let fc = false, hc = false;
+      favorites.forEach(f => { if (f.vkey === vkey) { f.thumb = thumb; f.thumbHd = thumbHd || thumb; fc = true; } });
+      if (fc) localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites));
+      watchHistory.forEach(h => { if (h.vkey === vkey) { h.thumb = thumb; h.thumbHd = thumbHd || thumb; hc = true; } });
+      if (hc) localStorage.setItem('cleanhub_history', JSON.stringify(watchHistory));
+      if (lastItemsMap[vkey]) { lastItemsMap[vkey].thumb = thumb; lastItemsMap[vkey].thumbHd = thumbHd || thumb; }
     }
 
     window.fallbackThumb = function(imgEl, encodedFallback, vkey) {
@@ -680,10 +695,7 @@
       const fb = decodeURIComponent(encodedFallback || '');
       if (step === '0') {
         imgEl.dataset.fbStep = '1';
-        if (fb && imgEl.src !== proxyUrl(fb)) {
-          imgEl.src = proxyUrl(fb);
-          return;
-        }
+        if (fb && imgEl.src !== proxyUrl(fb)) { imgEl.src = proxyUrl(fb); return; }
       }
       if (imgEl.dataset.fbStep === '1' && vkey && workerUrl) {
         imgEl.dataset.fbStep = '2';
@@ -706,60 +718,109 @@
           const fresh = data.thumb || data.thumbHd;
           if (fresh) {
             updateStoredThumb(task.vkey, fresh, data.thumbHd || fresh);
-            if (document.body.contains(task.imgEl)) {
-              task.imgEl.dataset.fbStep = '3';
-              task.imgEl.src = proxyUrl(fresh);
-            }
+            if (document.body.contains(task.imgEl)) { task.imgEl.dataset.fbStep = '3'; task.imgEl.src = proxyUrl(fresh); }
           }
         }
       } catch (_) {}
-      finally {
-        activeThumbRefreshes--;
-        processThumbRefreshQueue();
+      finally { activeThumbRefreshes--; processThumbRefreshQueue(); }
+    }
+
+    // ==================== 테마 & 1열/2열 그리드 & 필터 ====================
+    function applyTheme() {
+      document.body.classList.toggle('theme-amoled', themeMode === 'amoled');
+      const dBtn = document.getElementById('theme-dark-btn');
+      const aBtn = document.getElementById('theme-amoled-btn');
+      if (dBtn && aBtn) {
+        dBtn.className = themeMode === 'dark' ? 'py-2 rounded-xl font-extrabold border bg-amber-500 text-black border-amber-500' : 'py-2 rounded-xl font-extrabold border bg-zinc-950 text-zinc-400 border-zinc-800';
+        aBtn.className = themeMode === 'amoled' ? 'py-2 rounded-xl font-extrabold border bg-amber-500 text-black border-amber-500' : 'py-2 rounded-xl font-extrabold border bg-zinc-950 text-zinc-400 border-zinc-800';
       }
+    }
+
+    function setThemeMode(mode) {
+      themeMode = mode;
+      localStorage.setItem('cleanhub_theme', mode);
+      applyTheme();
+      showToast(mode === 'amoled' ? 'AMOLED 완전 블랙 테마 적용' : '기본 다크 테마 적용');
+    }
+
+    function applyGridLayoutClass(el) {
+      if (!el) return;
+      el.className = gridCols === 2 ? 'grid grid-cols-2 gap-2.5 px-2.5' : 'flex flex-col space-y-5';
+    }
+
+    function updateGridBtn() {
+      document.getElementById('grid-toggle-btn').textContent = gridCols === 2 ? '⊞ 2열' : '▤ 1열';
+      ['video-grid', 'playlist-videos-grid', 'favorites-grid', 'history-grid'].forEach(id => applyGridLayoutClass(document.getElementById(id)));
+    }
+
+    function toggleGridCols() {
+      gridCols = gridCols === 2 ? 1 : 2;
+      localStorage.setItem('cleanhub_grid_cols', String(gridCols));
+      updateGridBtn();
+      if (currentTab === 'favorites') renderFavorites();
+      else if (currentTab === 'history') renderHistory();
+      else if (currentTab === 'explore') loadList(false);
+      showToast(gridCols === 2 ? '2열 컴팩트 그리드 뷰' : '1열 대형 카드 뷰');
     }
 
     function updateAutoPreviewBtn() {
       const btn = document.getElementById('auto-preview-btn');
-      if (autoPreviewEnabled) {
-        btn.textContent = '▶ 자동미리보기 ON';
-        btn.className = 'text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1.5 rounded-lg font-extrabold active:scale-95 transition';
-      } else {
-        btn.textContent = '⏸ 자동미리보기 OFF';
-        btn.className = 'text-[11px] bg-zinc-800 border border-zinc-700 text-zinc-400 px-2.5 py-1.5 rounded-lg font-bold active:scale-95 transition';
-      }
+      btn.textContent = autoPreviewEnabled ? '▶ 미리보기' : '⏸ 미리보기';
+      btn.className = autoPreviewEnabled
+        ? 'text-[11px] bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2 py-1.5 rounded-lg font-extrabold active:scale-95'
+        : 'text-[11px] bg-zinc-800 border border-zinc-700 text-zinc-400 px-2 py-1.5 rounded-lg font-bold active:scale-95';
     }
 
     function toggleAutoPreview() {
       autoPreviewEnabled = !autoPreviewEnabled;
       localStorage.setItem('cleanhub_autopreview', String(autoPreviewEnabled));
       updateAutoPreviewBtn();
-      if (!autoPreviewEnabled) {
-        stopAllPreviews();
-        showToast('스크롤 자동 미리보기를 껐습니다.');
-      } else {
-        observeVisibleThumbs();
-        showToast('화면 중앙 영상 자동 미리보기를 켰습니다.');
-      }
+      if (!autoPreviewEnabled) { stopAllPreviews(); showToast('자동 미리보기 OFF'); }
+      else { observeVisibleThumbs(); showToast('자동 미리보기 ON'); }
     }
 
-    // ==================== 설정 & 데이터 백업/복원 ====================
+    function toggleHideWatched() {
+      hideWatched = !hideWatched;
+      localStorage.setItem('cleanhub_hide_watched', String(hideWatched));
+      renderFilterBars();
+      loadList(false);
+      showToast(hideWatched ? '이미 본 영상을 목록에서 숨깁니다' : '모든 영상을 표시합니다');
+    }
+
+    function isItemBlocked(item) {
+      if (!item) return true;
+      const tLow = (item.title || '').toLowerCase();
+      const cLow = (item.channel || '').toLowerCase();
+      const cpLow = (item.channelUrl || '').toLowerCase();
+      if (blockedChannels.some(bc => (bc.path && cpLow && bc.path.toLowerCase() === cpLow) || (bc.name && cLow && bc.name.toLowerCase() === cLow))) return true;
+      if (blockedKeywords.some(kw => kw && (tLow.includes(kw.toLowerCase()) || cLow.includes(kw.toLowerCase())))) return true;
+      return false;
+    }
+
+    function filterFeedItems(items) {
+      const watchedSet = hideWatched ? new Set(watchHistory.map(h => h.vkey)) : null;
+      return (items || []).filter(it => {
+        if (isItemBlocked(it)) return false;
+        if (watchedSet && watchedSet.has(it.vkey)) return false;
+        return true;
+      });
+    }
+
+    // ==================== 설정 & 블랙리스트 & 백업 ====================
     function openSettings() {
       document.getElementById('worker-url-input').value = workerUrl;
+      document.getElementById('dl-preset-select').value = dlQualityPreset;
       document.getElementById('restore-data-input').value = '';
+      applyTheme();
+      renderBlacklistChips();
       document.getElementById('settings-modal').classList.remove('hidden');
     }
 
-    function closeSettings() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
+    function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
 
     function saveSettings() {
       const val = document.getElementById('worker-url-input').value.trim().replace(/\/$/, '');
-      if (!val.startsWith('http')) {
-        showToast('https:// 로 시작하는 정확한 Worker 주소를 입력해 주세요.');
-        return;
-      }
+      if (!val.startsWith('http')) { showToast('https:// 로 시작하는 Worker 주소를 입력해 주세요.'); return; }
       workerUrl = val;
       localStorage.setItem('cleanhub_worker_url', workerUrl);
       closeSettings();
@@ -768,217 +829,180 @@
       showToast('서버 주소가 저장되었습니다.');
     }
 
+    function saveDlPreset(val) {
+      dlQualityPreset = val;
+      localStorage.setItem('cleanhub_dl_preset', val);
+      showToast('기본 다운로드 화질이 저장되었습니다.');
+    }
+
+    function addBlockedKeyword() {
+      const inp = document.getElementById('block-kw-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!blockedKeywords.includes(val)) {
+        blockedKeywords.unshift(val);
+        localStorage.setItem('cleanhub_blocked_kw', JSON.stringify(blockedKeywords));
+      }
+      inp.value = '';
+      renderBlacklistChips();
+      showToast(`"${val}" 차단 등록 완료`);
+    }
+
+    function blockActiveChannel() {
+      if (!currentChannel.name && !currentChannel.path) return;
+      if (!confirm(`"${currentChannel.name}" 채널을 영구 차단할까요?`)) return;
+      if (!blockedChannels.some(c => c.path === currentChannel.path)) {
+        blockedChannels.unshift({ name: currentChannel.name, path: currentChannel.path });
+        localStorage.setItem('cleanhub_blocked_ch', JSON.stringify(blockedChannels));
+      }
+      clearChannelFilter();
+      showToast('채널을 차단했습니다.');
+    }
+
+    function removeBlockedKeyword(idx) {
+      blockedKeywords.splice(idx, 1);
+      localStorage.setItem('cleanhub_blocked_kw', JSON.stringify(blockedKeywords));
+      renderBlacklistChips();
+    }
+
+    function removeBlockedChannel(idx) {
+      blockedChannels.splice(idx, 1);
+      localStorage.setItem('cleanhub_blocked_ch', JSON.stringify(blockedChannels));
+      renderBlacklistChips();
+    }
+
+    function renderBlacklistChips() {
+      const box = document.getElementById('blacklist-chips');
+      const kwHtml = blockedKeywords.map((kw, i) => `<button onclick="removeBlockedKeyword(${i})" class="bg-rose-500/20 text-rose-300 px-2 py-1 rounded-lg text-[11px] font-bold">🚫 ${escapeHtml(kw)} ✕</button>`).join('');
+      const chHtml = blockedChannels.map((c, i) => `<button onclick="removeBlockedChannel(${i})" class="bg-amber-500/20 text-amber-300 px-2 py-1 rounded-lg text-[11px] font-bold">📺 ${escapeHtml(c.name)} ✕</button>`).join('');
+      box.innerHTML = (kwHtml + chHtml) || `<span class="text-[11px] text-zinc-500">차단된 키워드/채널이 없습니다.</span>`;
+    }
+
     function copyBackupData() {
-      const payload = {
-        version: '2.11',
-        workerUrl,
-        favorites,
-        savedPlaylists,
-        subscribedChannels,
-        watchHistory,
-        watchProgress
-      };
+      const payload = { version: '3.0', workerUrl, favorites, favFolders, savedPlaylists, subscribedChannels, watchHistory, watchProgress, videoBookmarks, downloadedVkeys, blockedKeywords, blockedChannels, dlQualityPreset, themeMode };
       const jsonStr = JSON.stringify(payload);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(jsonStr)
-          .then(() => showToast('백업 코드가 클립보드에 복사되었습니다!'))
-          .catch(() => {
-            document.getElementById('restore-data-input').value = jsonStr;
-            showToast('아래 입력창에 백업 코드를 띄웠습니다. 복사해 두세요.');
-          });
-      } else {
-        document.getElementById('restore-data-input').value = jsonStr;
-        showToast('아래 입력창의 텍스트를 전체 복사해 두세요.');
-      }
+        navigator.clipboard.writeText(jsonStr).then(() => showToast('백업 코드가 클립보드에 복사되었습니다!')).catch(() => { document.getElementById('restore-data-input').value = jsonStr; showToast('아래 입력창의 코드를 복사해 두세요.'); });
+      } else { document.getElementById('restore-data-input').value = jsonStr; showToast('아래 입력창의 텍스트를 전체 복사해 두세요.'); }
     }
 
     function restoreBackupData() {
       const raw = document.getElementById('restore-data-input').value.trim();
-      if (!raw) {
-        showToast('복원할 백업 코드를 입력창에 붙여넣어 주세요.');
-        return;
-      }
+      if (!raw) { showToast('복원할 백업 코드를 붙여넣어 주세요.'); return; }
       try {
-        const data = JSON.parse(raw);
-        if (data.workerUrl) { workerUrl = data.workerUrl; localStorage.setItem('cleanhub_worker_url', workerUrl); }
-        if (Array.isArray(data.favorites)) { favorites = data.favorites; localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites)); }
-        if (Array.isArray(data.savedPlaylists)) { savedPlaylists = data.savedPlaylists; localStorage.setItem('cleanhub_saved_playlists', JSON.stringify(savedPlaylists)); }
-        if (Array.isArray(data.subscribedChannels)) { subscribedChannels = data.subscribedChannels; localStorage.setItem('cleanhub_subs', JSON.stringify(subscribedChannels)); }
-        if (Array.isArray(data.watchHistory)) { watchHistory = data.watchHistory; localStorage.setItem('cleanhub_history', JSON.stringify(watchHistory)); }
-        if (data.watchProgress && typeof data.watchProgress === 'object') { watchProgress = data.watchProgress; localStorage.setItem('cleanhub_progress', JSON.stringify(watchProgress)); }
-
-        updateFavBadge();
-        renderQuickSubs();
-        closeSettings();
-        if (currentTab === 'playlists') renderPlaylistsTab();
-        else if (currentTab === 'favorites') renderFavorites();
-        else if (currentTab === 'history') renderHistory();
-        else loadList(false);
-        showToast('✅ 모든 기록이 복원되었습니다!');
-      } catch (e) {
-        showToast('잘못된 백업 코드 형식입니다.');
-      }
+        const d = JSON.parse(raw);
+        if (d.workerUrl) { workerUrl = d.workerUrl; localStorage.setItem('cleanhub_worker_url', workerUrl); }
+        if (Array.isArray(d.favorites)) { favorites = d.favorites; localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites)); }
+        if (Array.isArray(d.favFolders)) { favFolders = d.favFolders; localStorage.setItem('cleanhub_fav_folders', JSON.stringify(favFolders)); }
+        if (Array.isArray(d.savedPlaylists)) { savedPlaylists = d.savedPlaylists; localStorage.setItem('cleanhub_saved_playlists', JSON.stringify(savedPlaylists)); }
+        if (Array.isArray(d.subscribedChannels)) { subscribedChannels = d.subscribedChannels; localStorage.setItem('cleanhub_subs', JSON.stringify(subscribedChannels)); }
+        if (Array.isArray(d.watchHistory)) { watchHistory = d.watchHistory; localStorage.setItem('cleanhub_history', JSON.stringify(watchHistory)); }
+        if (d.watchProgress) { watchProgress = d.watchProgress; localStorage.setItem('cleanhub_progress', JSON.stringify(watchProgress)); }
+        if (d.videoBookmarks) { videoBookmarks = d.videoBookmarks; localStorage.setItem('cleanhub_bookmarks', JSON.stringify(videoBookmarks)); }
+        if (Array.isArray(d.downloadedVkeys)) { downloadedVkeys = d.downloadedVkeys; localStorage.setItem('cleanhub_downloaded', JSON.stringify(downloadedVkeys)); }
+        if (Array.isArray(d.blockedKeywords)) { blockedKeywords = d.blockedKeywords; localStorage.setItem('cleanhub_blocked_kw', JSON.stringify(blockedKeywords)); }
+        if (Array.isArray(d.blockedChannels)) { blockedChannels = d.blockedChannels; localStorage.setItem('cleanhub_blocked_ch', JSON.stringify(blockedChannels)); }
+        if (d.dlQualityPreset) { dlQualityPreset = d.dlQualityPreset; localStorage.setItem('cleanhub_dl_preset', dlQualityPreset); }
+        if (d.themeMode) { themeMode = d.themeMode; localStorage.setItem('cleanhub_theme', themeMode); applyTheme(); }
+        updateFavBadge(); renderQuickSubs(); closeSettings(); loadList(false);
+        showToast('✅ 모든 v3.0 데이터가 복원되었습니다!');
+      } catch (e) { showToast('잘못된 백업 코드 형식입니다.'); }
     }
 
     // ==================== 채널 구독 ====================
-    function isChannelSubbed(path) {
-      return Boolean(path && subscribedChannels.some(c => c.path === path));
-    }
-
+    function isChannelSubbed(path) { return Boolean(path && subscribedChannels.some(c => c.path === path)); }
     function toggleChannelSub(name, path) {
-      if (!path) {
-        showToast('채널 고유 주소가 없는 영상입니다.');
-        return;
-      }
+      if (!path) { showToast('채널 고유 주소가 없는 영상입니다.'); return; }
       const idx = subscribedChannels.findIndex(c => c.path === path);
-      if (idx >= 0) {
-        subscribedChannels.splice(idx, 1);
-        showToast(`구독 취소: ${name}`);
-      } else {
-        subscribedChannels.unshift({ name: name || path, path });
-        showToast(`⭐ 채널 구독 완료: ${name}`);
-      }
+      if (idx >= 0) { subscribedChannels.splice(idx, 1); showToast(`구독 취소: ${name}`); }
+      else { subscribedChannels.unshift({ name: name || path, path }); showToast(`⭐ 채널 구독 완료: ${name}`); }
       localStorage.setItem('cleanhub_subs', JSON.stringify(subscribedChannels));
-      renderQuickSubs();
-      updateSubButtons();
+      renderQuickSubs(); updateSubButtons();
       if (currentTab === 'playlists') renderSubsList();
     }
-
-    function toggleActiveChannelSub() {
-      if (currentChannel.path) toggleChannelSub(currentChannel.name, currentChannel.path);
-    }
-
-    function togglePlayerChannelSub() {
-      if (currentVideoMeta && currentVideoMeta.channelUrl) {
-        toggleChannelSub(currentVideoMeta.channel, currentVideoMeta.channelUrl);
-      }
-    }
+    function toggleActiveChannelSub() { if (currentChannel.path) toggleChannelSub(currentChannel.name, currentChannel.path); }
+    function togglePlayerChannelSub() { if (currentVideoMeta && currentVideoMeta.channelUrl) toggleChannelSub(currentVideoMeta.channel, currentVideoMeta.channelUrl); }
 
     function updateSubButtons() {
       const actBtn = document.getElementById('active-channel-sub-btn');
       if (currentChannel.path) {
         const sub = isChannelSubbed(currentChannel.path);
         actBtn.textContent = sub ? '✅ 구독 중' : '⭐ 구독';
-        actBtn.className = sub
-          ? 'text-[11px] bg-emerald-600 text-white font-extrabold px-2.5 py-1 rounded-lg'
-          : 'text-[11px] bg-amber-500 text-black font-extrabold px-2.5 py-1 rounded-lg';
+        actBtn.className = sub ? 'text-[11px] bg-emerald-600 text-white font-extrabold px-2 py-1 rounded-lg' : 'text-[11px] bg-amber-500 text-black font-extrabold px-2 py-1 rounded-lg';
       }
       const plBtn = document.getElementById('player-sub-btn');
       if (currentVideoMeta && currentVideoMeta.channelUrl) {
         plBtn.classList.remove('hidden');
         const sub = isChannelSubbed(currentVideoMeta.channelUrl);
         plBtn.textContent = sub ? '✅ 구독 중' : '⭐ 구독';
-        plBtn.className = sub
-          ? 'text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-1 rounded-full'
-          : 'text-[11px] font-extrabold bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-full';
-      } else {
-        plBtn.classList.add('hidden');
-      }
+        plBtn.className = sub ? 'text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-1 rounded-full' : 'text-[11px] font-extrabold bg-amber-500/20 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-full';
+      } else { plBtn.classList.add('hidden'); }
     }
 
     function renderQuickSubs() {
       const wrap = document.getElementById('quick-subs-wrap');
       const bar = document.getElementById('quick-subs-bar');
-      if (subscribedChannels.length === 0) {
-        wrap.classList.add('hidden');
-        return;
-      }
+      if (subscribedChannels.length === 0) { wrap.classList.add('hidden'); return; }
       wrap.classList.remove('hidden');
-      bar.innerHTML = `<span class="text-[10px] font-extrabold text-amber-400 shrink-0 pr-0.5">⭐ 구독</span>` + subscribedChannels.map(c => {
+      const allBtn = `<button onclick="setSort('subs')" class="px-2.5 py-1 rounded-full text-[11px] font-black shrink-0 ${currentSort === 'subs' ? 'bg-amber-500 text-black' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">⭐ 통합피드</button>`;
+      bar.innerHTML = allBtn + subscribedChannels.map(c => {
         const active = currentChannel.path === c.path;
-        return `
-          <button onclick="openChannel('${encodeURIComponent(c.name)}', '${encodeURIComponent(c.path)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition ${active ? 'bg-amber-500 text-black' : 'bg-zinc-900 border border-zinc-800 text-zinc-200'}">
-            ${escapeHtml(c.name)}
-          </button>`;
+        return `<button onclick="openChannel('${encodeURIComponent(c.name)}', '${encodeURIComponent(c.path)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${active ? 'bg-amber-500 text-black' : 'bg-zinc-900 border border-zinc-800 text-zinc-200'}">${escapeHtml(c.name)}</button>`;
       }).join('');
     }
 
     function renderSubsList() {
       const box = document.getElementById('subs-list-wrap');
       if (subscribedChannels.length === 0) {
-        box.innerHTML = `<div class="bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-500">구독 중인 채널이 없습니다. 마음에 드는 채널에서 [⭐ 구독]을 눌러보세요.</div>`;
+        box.innerHTML = `<div class="bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 text-center text-xs text-zinc-500">구독 중인 채널이 없습니다.</div>`;
         return;
       }
       box.innerHTML = subscribedChannels.map(c => `
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <button onclick="openChannel('${encodeURIComponent(c.name)}', '${encodeURIComponent(c.path)}')" class="flex items-center space-x-2 min-w-0 flex-1 text-left">
-            <span class="text-sm">📺</span>
-            <span class="text-xs font-extrabold text-zinc-100 truncate">${escapeHtml(c.name)}</span>
+            <span class="text-sm">📺</span><span class="text-xs font-extrabold text-zinc-100 truncate">${escapeHtml(c.name)}</span>
           </button>
-          <button onclick="toggleChannelSub('${c.name.replace(/'/g, "\\'")}', '${c.path.replace(/'/g, "\\'")}')" class="text-[11px] text-zinc-400 hover:text-rose-400 font-bold shrink-0 px-2 py-1">구독취소</button>
+          <button onclick="toggleChannelSub('${c.name.replace(/'/g, "\\'")}', '${c.path.replace(/'/g, "\\'")}')" class="text-[11px] text-zinc-400 hover:text-rose-400 font-bold shrink-0 px-2 py-1">취소</button>
         </div>
       `).join('');
     }
 
     // ==================== 홈/채널/탭 전환 ====================
     function resetHome() {
-      currentQuery = '';
-      currentChannel = { name: '', path: '' };
-      currentGenre = { label: '전체', value: '' };
-      currentSort = 'mv';
-      currentPeriod = 'w';
-      currentDuration = 'all';
-      hdOnly = false;
-      currentPage = 1;
+      currentQuery = ''; currentChannel = { name: '', path: '' }; currentGenre = { label: '전체', value: '' };
+      currentSort = 'home'; currentPeriod = 't'; currentDuration = 'all'; hdOnly = false; currentPage = 1;
       document.getElementById('search-input').value = '';
-      switchTab('explore');
-      renderFilterBars();
-      loadList(false);
+      switchTab('explore'); renderFilterBars(); renderQuickSubs(); loadList(false);
     }
 
     function openChannel(encName, encPath) {
-      const name = decodeURIComponent(encName || '');
-      const path = decodeURIComponent(encPath || '');
+      const name = decodeURIComponent(encName || ''), path = decodeURIComponent(encPath || '');
       if (!path && !name) return;
       switchTab('explore');
-      if (path) {
-        currentChannel = { name: name || path, path };
-        currentQuery = '';
-        currentGenre = { label: '전체', value: '' };
-        currentSort = 'cm';
-        currentPage = 1;
-        document.getElementById('search-input').value = '';
-      } else {
-        currentChannel = { name: '', path: '' };
-        currentQuery = name;
-        currentGenre = { label: '전체', value: '' };
-        currentSort = 'rel';
-        currentPage = 1;
-        document.getElementById('search-input').value = name;
-      }
-      renderFilterBars();
-      renderQuickSubs();
-      loadList(false);
+      if (path) { currentChannel = { name: name || path, path }; currentQuery = ''; currentGenre = { label: '전체', value: '' }; currentSort = 'cm'; document.getElementById('search-input').value = ''; }
+      else { currentChannel = { name: '', path: '' }; currentQuery = name; currentGenre = { label: '전체', value: '' }; currentSort = 'rel'; document.getElementById('search-input').value = name; }
+      renderFilterBars(); renderQuickSubs(); loadList(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function clearChannelFilter() {
-      currentChannel = { name: '', path: '' };
-      currentSort = 'mv';
-      currentPage = 1;
-      renderFilterBars();
-      renderQuickSubs();
-      loadList(false);
+      currentChannel = { name: '', path: '' }; currentSort = 'home';
+      renderFilterBars(); renderQuickSubs(); loadList(false);
     }
 
     function openFromPlayerChannel() {
       if (!currentVideoMeta || (!currentVideoMeta.channel && !currentVideoMeta.channelUrl)) return;
-      const encName = encodeURIComponent(currentVideoMeta.channel || '');
-      const encPath = encodeURIComponent(currentVideoMeta.channelUrl || '');
-      closePlayer();
-      openChannel(encName, encPath);
+      const encName = encodeURIComponent(currentVideoMeta.channel || ''), encPath = encodeURIComponent(currentVideoMeta.channelUrl || '');
+      minimizePlayer(); openChannel(encName, encPath);
     }
 
     function switchTab(tab) {
-      stopAllPreviews();
+      stopAllPreviews(); exitBatchMode();
       if (currentTab === 'shorties' && tab !== 'shorties') pauseAllShorties();
       currentTab = tab;
       ['explore', 'shorties', 'playlists', 'favorites', 'history'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`nav-${t}`).className =
-          t === tab
-            ? 'flex flex-col items-center text-amber-400 relative'
-            : 'flex flex-col items-center text-zinc-500 relative';
+        document.getElementById(`nav-${t}`).className = t === tab ? 'flex flex-col items-center text-amber-400 relative' : 'flex flex-col items-center text-zinc-500 relative';
       });
       if (tab === 'shorties') initShortiesTab();
       if (tab === 'playlists') renderPlaylistsTab();
@@ -989,31 +1013,23 @@
 
     function updateFavBadge() {
       const badge = document.getElementById('fav-badge');
-      if (favorites.length > 0) {
-        badge.textContent = favorites.length;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      badge.textContent = favorites.length;
+      badge.classList.toggle('hidden', favorites.length === 0);
     }
 
     // ==================== 필터 바 렌더링 ====================
     function renderFilterBars() {
       const isSearchMode = Boolean(currentQuery);
       const isChannelMode = Boolean(currentChannel.path);
+      const isSpecialFeed = currentSort === 'for_you' || currentSort === 'subs';
 
       const chBar = document.getElementById('active-channel-bar');
-      if (isChannelMode) {
-        chBar.classList.remove('hidden');
-        document.getElementById('active-channel-label').textContent = `채널: ${currentChannel.name}`;
-        updateSubButtons();
-      } else {
-        chBar.classList.add('hidden');
-      }
+      if (isChannelMode) { chBar.classList.remove('hidden'); document.getElementById('active-channel-label').textContent = `채널: ${currentChannel.name}`; updateSubButtons(); }
+      else chBar.classList.add('hidden');
 
       const relBtn = document.getElementById('sort-rel-btn');
       relBtn.classList.toggle('hidden', !isSearchMode);
-      if (!isSearchMode && currentSort === 'rel') currentSort = 'mv';
+      if (!isSearchMode && currentSort === 'rel') currentSort = 'home';
 
       document.querySelectorAll('.sort-btn').forEach(btn => {
         const active = btn.dataset.sort === currentSort;
@@ -1023,31 +1039,31 @@
           : 'sort-btn px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800');
       });
 
-      const showPeriod = !isChannelMode && (isSearchMode || currentSort === 'mv' || currentSort === 'tr');
+      const showPeriod = !isChannelMode && !isSpecialFeed && (isSearchMode || currentSort === 'mv' || currentSort === 'tr');
       document.getElementById('period-bar').classList.toggle('hidden', !showPeriod);
       document.querySelectorAll('.period-btn').forEach(btn => {
         const active = btn.dataset.period === currentPeriod;
-        btn.className = active
-          ? 'period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
-          : 'period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-zinc-400 border border-zinc-800';
+        btn.className = active ? 'period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50' : 'period-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-zinc-400 border border-zinc-800';
       });
+
+      const hwBtn = document.getElementById('hide-watched-btn');
+      hwBtn.textContent = hideWatched ? '👁️ 본영상 숨김 ON' : '👁️ 본영상 숨김 OFF';
+      hwBtn.className = hideWatched ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-emerald-500/20 text-emerald-300 border border-emerald-500/50' : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800';
 
       document.getElementById('detail-filter-bar').classList.toggle('hidden', isChannelMode);
       document.querySelectorAll('.dur-btn').forEach(btn => {
         const active = btn.dataset.dur === currentDuration;
-        btn.className = active
-          ? 'dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-sky-500/20 text-sky-300 border border-sky-500/40'
-          : 'dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800';
+        btn.className = active ? 'dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-sky-500/20 text-sky-300 border border-sky-500/40' : 'dur-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800';
       });
       const hdBtn = document.getElementById('hd-only-btn');
-      hdBtn.className = hdOnly
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-amber-500 text-black'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800';
-
+      hdBtn.className = hdOnly ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-amber-500 text-black' : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 bg-zinc-900 text-zinc-400 border border-zinc-800';
       renderGenreBar();
     }
 
-    function setSort(sortCode) { currentSort = sortCode; renderFilterBars(); loadList(false); }
+    function setSort(sortCode) {
+      if (sortCode === 'for_you' || sortCode === 'subs') { currentChannel = { name: '', path: '' }; currentQuery = ''; currentGenre = { label: '전체', value: '' }; }
+      currentSort = sortCode; renderFilterBars(); renderQuickSubs(); loadList(false);
+    }
     function setPeriod(periodCode) { currentPeriod = periodCode; renderFilterBars(); loadList(false); }
     function setDurationFilter(dur) { currentDuration = dur; renderFilterBars(); loadList(false); }
     function toggleHdOnly() { hdOnly = !hdOnly; renderFilterBars(); loadList(false); }
@@ -1055,96 +1071,52 @@
     function renderGenreBar() {
       const bar = document.getElementById('genre-bar');
       const chips = PRESET_GENRES.map(g => {
-        const active = currentGenre.value === g.value && !currentQuery && !currentChannel.path;
-        return `
-          <button onclick="selectGenre('${g.label.replace(/'/g, "\\'")}', '${g.value.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${active ? 'bg-white text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}">
-            ${g.label}
-          </button>`;
+        const active = currentGenre.value === g.value && !currentQuery && !currentChannel.path && currentSort !== 'for_you' && currentSort !== 'subs';
+        return `<button onclick="selectGenre('${g.label.replace(/'/g, "\\'")}', '${g.value.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${active ? 'bg-white text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}">${g.label}</button>`;
       }).join('');
-
       const customActive = currentGenre.value && !PRESET_GENRES.some(p => p.value === currentGenre.value);
-      const customChip = customActive
-        ? `<button class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 bg-white text-black">${escapeHtml(currentGenre.label)}</button>`
-        : '';
-
-      bar.innerHTML = chips + customChip + `
-        <button onclick="openAllGenresModal()" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 bg-amber-500/15 border border-amber-500/40 text-amber-300">
-          📂 전체 장르 +
-        </button>`;
+      const customChip = customActive ? `<button class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 bg-white text-black">${escapeHtml(currentGenre.label)}</button>` : '';
+      bar.innerHTML = chips + customChip + `<button onclick="openAllGenresModal()" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 bg-amber-500/15 border border-amber-500/40 text-amber-300">📂 전체 장르 +</button>`;
     }
 
     function selectGenre(label, value) {
-      currentQuery = '';
-      currentChannel = { name: '', path: '' };
-      if (currentSort === 'rel') currentSort = 'mv';
+      currentQuery = ''; currentChannel = { name: '', path: '' };
+      if (currentSort === 'rel' || currentSort === 'for_you' || currentSort === 'subs') currentSort = 'home';
       document.getElementById('search-input').value = '';
       currentGenre = { label, value };
-      renderFilterBars();
-      renderQuickSubs();
-      loadList(false);
+      renderFilterBars(); renderQuickSubs(); loadList(false);
     }
 
     async function openAllGenresModal() {
       if (!workerUrl) { openSettings(); return; }
-      const modal = document.getElementById('genre-modal');
-      const box = document.getElementById('all-genres-box');
+      const modal = document.getElementById('genre-modal'), box = document.getElementById('all-genres-box');
       modal.classList.remove('hidden');
-
       if (cachedAllCategories) { renderAllCategories(cachedAllCategories); return; }
-
-      box.innerHTML = `<div class="col-span-2 py-8 text-center text-xs text-zinc-400">사이트의 전체 장르 목록을 불러오는 중...</div>`;
+      box.innerHTML = `<div class="col-span-2 py-8 text-center text-xs text-zinc-400">장르 목록을 불러오는 중...</div>`;
       try {
         const res = await fetch(`${workerUrl}/api/categories`);
         const data = await res.json();
-        if (data.error) throw new Error(data.error);
         cachedAllCategories = data.categories || [];
         renderAllCategories(cachedAllCategories);
-      } catch (e) {
-        box.innerHTML = `<div class="col-span-2 py-6 text-center text-xs text-rose-400">불러오기 실패: ${e.message}</div>`;
-      }
+      } catch (e) { box.innerHTML = `<div class="col-span-2 py-6 text-center text-xs text-rose-400">실패: ${e.message}</div>`; }
     }
 
     function renderAllCategories(list) {
-      const box = document.getElementById('all-genres-box');
-      if (!list || list.length === 0) {
-        box.innerHTML = `<div class="col-span-2 py-6 text-center text-xs text-zinc-500">장르 목록이 비어 있습니다.</div>`;
-        return;
-      }
-      box.innerHTML = list.map(c => `
-        <button onclick="selectGenre('${c.name.replace(/'/g, "\\'")}', '${c.path.replace(/'/g, "\\'")}'); closeGenreModal();" class="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-zinc-200 truncate">
-          ${escapeHtml(c.name)}
-        </button>
-      `).join('');
+      document.getElementById('all-genres-box').innerHTML = (list || []).map(c => `<button onclick="selectGenre('${c.name.replace(/'/g, "\\'")}', '${c.path.replace(/'/g, "\\'")}'); closeGenreModal();" class="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-zinc-200 truncate">${escapeHtml(c.name)}</button>`).join('');
     }
-
     function closeGenreModal() { document.getElementById('genre-modal').classList.add('hidden'); }
 
-    // ==================== 미리보기 자동재생 ====================
+    // ==================== 미리보기 ====================
     function startPreview(containerEl, encodedPreview) {
       const previewUrl = decodeURIComponent(encodedPreview || '');
-      if (!previewUrl) return;
-      if (!document.getElementById('player-modal').classList.contains('hidden')) return;
+      if (!previewUrl || (!document.getElementById('player-modal').classList.contains('hidden') && !isPlayerMinimized)) return;
       if (containerEl.querySelector('video.preview-vid')) return;
-
-      stopAllPreviews();
-      activePreviewContainer = containerEl;
-
+      stopAllPreviews(); activePreviewContainer = containerEl;
       const vid = document.createElement('video');
       vid.className = 'preview-vid absolute inset-0 w-full h-full object-cover z-10 pointer-events-none';
-      vid.src = proxyUrl(previewUrl);
-      vid.muted = true;
-      vid.loop = true;
-      vid.autoplay = true;
-      vid.playsInline = true;
-      vid.setAttribute('muted', '');
-      vid.setAttribute('playsinline', '');
+      vid.src = proxyUrl(previewUrl); vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
+      vid.setAttribute('muted', ''); vid.setAttribute('playsinline', '');
       containerEl.appendChild(vid);
-
-      const badge = document.createElement('span');
-      badge.className = 'preview-badge absolute top-2.5 right-2.5 z-20 bg-amber-500 text-black text-[10px] font-black px-2 py-0.5 rounded-md shadow pointer-events-none';
-      badge.textContent = '미리보기 재생 중';
-      containerEl.appendChild(badge);
-
       vid.play().catch(() => {});
     }
 
@@ -1152,59 +1124,46 @@
       if (!containerEl) return;
       const vid = containerEl.querySelector('video.preview-vid');
       if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); vid.remove(); }
-      const badge = containerEl.querySelector('.preview-badge');
-      if (badge) badge.remove();
       if (activePreviewContainer === containerEl) activePreviewContainer = null;
     }
 
-    function stopAllPreviews() {
-      clearTimeout(previewDelayTimer);
-      if (activePreviewContainer) stopPreview(activePreviewContainer);
-    }
+    function stopAllPreviews() { clearTimeout(previewDelayTimer); if (activePreviewContainer) stopPreview(activePreviewContainer); }
 
     function toggleMobilePreview(e, btnEl, encodedPreview) {
       e.stopPropagation();
-      const containerEl = btnEl.closest('.thumb-wrap');
-      if (containerEl.querySelector('video.preview-vid')) stopPreview(containerEl);
-      else startPreview(containerEl, encodedPreview);
+      const c = btnEl.closest('.thumb-wrap');
+      if (c.querySelector('video.preview-vid')) stopPreview(c); else startPreview(c, encodedPreview);
     }
 
     function observeVisibleThumbs() {
       if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }
-      if (!autoPreviewEnabled) return;
-
-      const activeSection = document.getElementById(`view-${currentTab}`);
-      if (!activeSection) return;
-      const targets = activeSection.querySelectorAll('.thumb-wrap[data-preview]');
+      if (!autoPreviewEnabled || gridCols === 2) return;
+      const sec = document.getElementById(`view-${currentTab}`);
+      if (!sec) return;
+      const targets = sec.querySelectorAll('.thumb-wrap[data-preview]');
       if (targets.length === 0) return;
-
       scrollObserver = new IntersectionObserver((entries) => {
-        if (!autoPreviewEnabled || !document.getElementById('player-modal').classList.contains('hidden')) return;
-        let bestEntry = null;
-        for (const entry of entries) {
-          if (!entry.isIntersecting && entry.target === activePreviewContainer) stopPreview(entry.target);
-          else if (entry.isIntersecting && (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio)) bestEntry = entry;
+        if (!autoPreviewEnabled || (!document.getElementById('player-modal').classList.contains('hidden') && !isPlayerMinimized)) return;
+        let best = null;
+        for (const e of entries) {
+          if (!e.isIntersecting && e.target === activePreviewContainer) stopPreview(e.target);
+          else if (e.isIntersecting && (!best || e.intersectionRatio > best.intersectionRatio)) best = e;
         }
-        if (bestEntry && bestEntry.target !== activePreviewContainer) {
+        if (best && best.target !== activePreviewContainer) {
           clearTimeout(previewDelayTimer);
-          const el = bestEntry.target;
-          const enc = el.dataset.preview;
-          previewDelayTimer = setTimeout(() => {
-            if (autoPreviewEnabled && document.getElementById('player-modal').classList.contains('hidden')) {
-              startPreview(el, enc);
-            }
-          }, 350);
+          const el = best.target, enc = el.dataset.preview;
+          previewDelayTimer = setTimeout(() => { if (autoPreviewEnabled) startPreview(el, enc); }, 350);
         }
       }, { root: null, rootMargin: '-22% 0px -22% 0px', threshold: [0.45, 0.75] });
-
       targets.forEach(t => scrollObserver.observe(t));
     }
 
-    // ==================== 카드 렌더링 (바로 최고화질 다운로드 + 찜 버튼) ====================
+    // ==================== 카드 렌더링 (1열/2열 + 저장됨 배지 + 폴더 + 일괄선택) ====================
     function isFav(vkey) { return favorites.some(f => f.vkey === vkey); }
 
-    function buildVideoCardHtml(item) {
+    function buildVideoCardHtml(item, scope = '') {
       const faved = isFav(item.vkey);
+      const isDl = downloadedVkeys.includes(item.vkey);
       const encPreview = encodeURIComponent(item.preview || '');
       const encFallbackThumb = encodeURIComponent(item.thumb || '');
       const primaryThumb = item.thumbHd || item.thumb || '';
@@ -1212,208 +1171,220 @@
       const encChPath = encodeURIComponent(item.channelUrl || '');
       const prog = watchProgress[item.vkey];
       const progPct = (prog && prog.duration > 10) ? Math.min(100, Math.round((prog.time / prog.duration) * 100)) : 0;
+      const showCheck = batchModeScope && batchModeScope === scope;
+      const isChecked = batchSelected.has(item.vkey);
+      const compact = gridCols === 2;
 
       return `
-        <article class="bg-zinc-900 border-y border-zinc-800 sm:border sm:rounded-2xl overflow-hidden shadow-md">
+        <article class="bg-zinc-900 ${compact ? 'border border-zinc-800 rounded-xl' : 'border-y border-zinc-800 sm:border sm:rounded-2xl'} overflow-hidden shadow-md relative">
           <div
-            onclick="openVideo('${item.vkey}')"
-            onmouseenter="startPreview(this, '${encPreview}')"
-            onmouseleave="stopPreview(this)"
-            ${item.preview ? `data-preview="${encPreview}"` : ''}
+            onclick="${showCheck ? `toggleBatchItem('${item.vkey}')` : `openVideo('${item.vkey}')`}"
+            onmouseenter="${compact ? '' : `startPreview(this, '${encPreview}')`}"
+            onmouseleave="${compact ? '' : 'stopPreview(this)'}"
+            ${(!compact && item.preview) ? `data-preview="${encPreview}"` : ''}
             class="thumb-wrap relative w-full aspect-video bg-zinc-950 cursor-pointer active:opacity-95 overflow-hidden"
           >
-            <img
-              src="${proxyUrl(primaryThumb)}"
-              onload="this.classList.remove('opacity-0')"
-              onerror="fallbackThumb(this, '${encFallbackThumb}', '${item.vkey}')"
-              loading="lazy"
-              class="w-full h-full object-cover transition-opacity duration-200"
-            >
+            <img src="${proxyUrl(primaryThumb)}" onload="this.classList.remove('opacity-0')" onerror="fallbackThumb(this, '${encFallbackThumb}', '${item.vkey}')" loading="lazy" class="w-full h-full object-cover transition-opacity duration-200">
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
-            <div class="absolute bottom-2.5 left-2.5 pointer-events-none">
-              <div class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow">
-                <span class="text-white text-xs ml-0.5">▶</span>
-              </div>
-            </div>
-            ${item.preview ? `
-              <button
-                onclick="toggleMobilePreview(event, this, '${encPreview}')"
-                class="absolute top-2.5 left-2.5 z-20 bg-black/75 hover:bg-amber-500 hover:text-black text-zinc-100 text-[10px] font-extrabold px-2 py-1 rounded-md border border-white/15 backdrop-blur-sm transition"
-              >
-                👁️ 미리보기
-              </button>
-            ` : ''}
-            ${item.duration ? `<span class="absolute bottom-2.5 right-2.5 z-20 bg-black/85 text-xs font-extrabold text-white px-2 py-0.5 rounded-md">${escapeHtml(item.duration)}</span>` : ''}
+            ${showCheck ? `
+              <div class="absolute top-2 left-2 z-30 w-6 h-6 rounded-md border-2 flex items-center justify-center text-xs font-black ${isChecked ? 'bg-emerald-500 border-emerald-400 text-black' : 'bg-black/70 border-white/60 text-transparent'}">✓</div>
+            ` : (item.preview && !compact ? `
+              <button onclick="toggleMobilePreview(event, this, '${encPreview}')" class="absolute top-2.5 left-2.5 z-20 bg-black/75 text-zinc-100 text-[10px] font-extrabold px-2 py-1 rounded-md border border-white/15">👁️ 미리보기</button>
+            ` : '')}
+            ${isDl ? `<span class="absolute top-2 right-2 z-20 bg-emerald-600/90 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow">✅ 저장됨</span>` : ''}
+            ${item.duration ? `<span class="absolute bottom-2 right-2 z-20 bg-black/85 ${compact ? 'text-[10px] px-1.5' : 'text-xs px-2'} font-extrabold text-white py-0.5 rounded-md">${escapeHtml(item.duration)}</span>` : ''}
             ${progPct > 3 ? `<div class="absolute bottom-0 left-0 right-0 h-1 bg-zinc-800 z-20"><div class="h-full bg-amber-500" style="width:${progPct}%"></div></div>` : ''}
           </div>
-          <div class="px-4 py-3 flex items-start justify-between gap-2.5">
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <h3 onclick="openVideo('${item.vkey}')" class="text-[15px] font-bold text-zinc-100 leading-snug line-clamp-2 cursor-pointer">${escapeHtml(item.title)}</h3>
-              <div class="flex items-center">
+          <div class="${compact ? 'p-2 space-y-1.5' : 'px-4 py-3 flex items-start justify-between gap-2.5'}">
+            <div class="flex-1 min-w-0 space-y-1">
+              <h3 onclick="openVideo('${item.vkey}')" class="${compact ? 'text-xs' : 'text-[15px]'} font-bold text-zinc-100 leading-snug line-clamp-2 cursor-pointer">${escapeHtml(item.title)}</h3>
+              <div class="flex items-center justify-between gap-1">
                 ${item.channel ? `
-                  <button onclick="openChannel('${encChName}', '${encChPath}')" class="inline-flex items-center space-x-1.5 text-xs font-extrabold text-amber-300 bg-zinc-800/90 hover:bg-zinc-700 px-2.5 py-1 rounded-full max-w-full transition">
-                    <span>📺</span>
-                    <span class="truncate">${escapeHtml(item.channel)}</span>
+                  <button onclick="openChannel('${encChName}', '${encChPath}')" class="inline-flex items-center space-x-1 ${compact ? 'text-[10px] px-1.5 py-0.5' : 'text-xs px-2.5 py-1'} font-extrabold text-amber-300 bg-zinc-800/90 rounded-full max-w-full truncate">
+                    <span>📺</span><span class="truncate">${escapeHtml(item.channel)}</span>
                   </button>
-                ` : `<span class="text-[11px] text-zinc-500 font-bold">📺 일반 업로더</span>`}
+                ` : `<span class="text-[10px] text-zinc-500 font-bold">일반 업로더</span>`}
               </div>
+              ${scope === 'favorites' ? `
+                <button onclick="assignFavFolder('${item.vkey}')" class="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-md font-bold">📁 ${escapeHtml(item.folder || '미분류')}</button>
+              ` : ''}
             </div>
-            <div class="flex items-center space-x-1.5 shrink-0">
-              <button onclick="quickDownloadByVkey(event, '${item.vkey}', this)" class="w-9 h-9 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/35 text-emerald-300 flex items-center justify-center text-sm active:scale-90 transition" title="최고 화질 바로 다운로드">
-                📥
-              </button>
-              <button onclick="toggleFavoriteByVkey('${item.vkey}')" class="w-9 h-9 rounded-xl bg-zinc-800/90 flex items-center justify-center text-base active:scale-90 transition" title="찜하기">
-                ${faved ? '❤️' : '🤍'}
-              </button>
+            <div class="flex items-center ${compact ? 'justify-end space-x-1 pt-0.5' : 'space-x-1.5 shrink-0'}">
+              <button onclick="quickDownloadByVkey(event, '${item.vkey}', this)" class="${compact ? 'w-7 h-7 text-xs' : 'w-9 h-9 text-sm'} rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center active:scale-90 transition" title="바로 다운로드">📥</button>
+              <button onclick="toggleFavoriteByVkey('${item.vkey}')" class="${compact ? 'w-7 h-7 text-xs' : 'w-9 h-9 text-base'} rounded-xl bg-zinc-800/90 flex items-center justify-center active:scale-90 transition" title="찜하기">${faved ? '❤️' : '🤍'}</button>
             </div>
           </div>
         </article>`;
     }
 
+    function pickStreamByPreset(streams) {
+      if (!streams || streams.length === 0) return null;
+      if (dlQualityPreset === '1080') {
+        return streams.find(s => (parseInt(s.quality, 10) || 0) <= 1080) || streams[0];
+      }
+      if (dlQualityPreset === '720') {
+        return streams.find(s => (parseInt(s.quality, 10) || 0) <= 720) || streams[streams.length - 1];
+      }
+      return streams[0];
+    }
+
     async function quickDownloadByVkey(e, vkey, btnEl) {
       if (e) e.stopPropagation();
       if (!workerUrl) { openSettings(); return; }
-      if (!vkey) return;
-      if (btnEl && btnEl.dataset.busy === '1') return;
+      if (!vkey || (btnEl && btnEl.dataset.busy === '1')) return;
 
       startDownloadKeepAlive();
-      if (btnEl) {
-        btnEl.dataset.busy = '1';
-        btnEl.textContent = '⏳';
-      }
-      showToast('최고 화질 스트림 추출 중...');
+      if (btnEl) { btnEl.dataset.busy = '1'; btnEl.textContent = '⏳'; }
+      showToast('스트림 추출 중...');
 
       try {
         const res = await fetch(`${workerUrl}/api/extract?vkey=${encodeURIComponent(vkey)}`);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         if (!data.streams || data.streams.length === 0) throw new Error('다운로드할 스트림이 없습니다.');
-
         if (data.thumb) updateStoredThumb(vkey, data.thumb, data.thumbHd || data.thumb);
 
         const known = lastItemsMap[vkey] || favorites.find(f => f.vkey === vkey) || watchHistory.find(h => h.vkey === vkey);
         const rawTitle = data.title || (known ? known.title : `Video_${vkey}`);
         const safeTitle = rawTitle.slice(0, 40).replace(/[^\w가-힣.-]/g, '_');
-
-        // 무조건 전체 최고 화질 선택 (worker에서 화질 내림차순 정렬됨)
-        const chosen = data.streams[0];
+        const chosen = pickStreamByPreset(data.streams);
         const hasMp4Alt = data.streams.some(s => s.format === 'mp4' && !s.url.includes('.m3u8'));
 
         if (chosen.format === 'mp4' && !chosen.url.includes('.m3u8')) {
-          const dlUrl = proxyUrl(chosen.url, `&dl=1&name=${encodeURIComponent(safeTitle)}`);
           const a = document.createElement('a');
-          a.href = dlUrl;
+          a.href = proxyUrl(chosen.url, `&dl=1&name=${encodeURIComponent(safeTitle)}`);
           a.download = `${safeTitle}.mp4`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
+          document.body.appendChild(a); a.click(); a.remove();
+          markVideoDownloaded(vkey);
           if (!activeDownloadTask && downloadQueue.length === 0) stopDownloadKeepAlive();
-          showToast(`최고 화질 MP4(${chosen.quality}p) 다운로드를 시작했습니다!`);
+          showToast(`MP4(${chosen.quality}p) 다운로드를 시작했습니다!`);
         } else {
-          enqueueHlsDownload(rawTitle, safeTitle, chosen.url, hasMp4Alt, chosen.quality);
+          enqueueHlsDownload(rawTitle, safeTitle, chosen.url, hasMp4Alt, chosen.quality, vkey);
         }
       } catch (err) {
         if (!activeDownloadTask && downloadQueue.length === 0) stopDownloadKeepAlive();
         showToast(`다운로드 실패: ${err.message}`);
       } finally {
-        if (btnEl) {
-          btnEl.dataset.busy = '';
-          btnEl.textContent = '📥';
-        }
+        if (btnEl) { btnEl.dataset.busy = ''; btnEl.textContent = '📥'; }
       }
     }
 
-    // ==================== 무한 스크롤 목록 불러오기 ====================
+    // ==================== 맞춤 피드 & 구독 통합 피드 & 목록 로드 ====================
+    function extractLocalInterestKeywords() {
+      const stop = new Set(['the','and','with','for','from','her','his','she','this','that','you','your','full','video','porn','xxx','new','hot','big','sex','hd','4k','pov']);
+      const freq = {};
+      [...favorites.slice(0, 20), ...watchHistory.slice(0, 20)].forEach(it => {
+        (it.title || '').toLowerCase().replace(/[^a-z0-9가-힣\s]/g, ' ').split(/\s+/).forEach(w => {
+          if (w.length >= 3 && !stop.has(w) && !/^\d+$/.test(w)) freq[w] = (freq[w] || 0) + 1;
+        });
+      });
+      return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+    }
+
+    async function fetchPersonalizedFeed() {
+      const kws = extractLocalInterestKeywords();
+      const tasks = [];
+      if (subscribedChannels.length > 0) {
+        const chs = subscribedChannels.slice(0, 4).map(c => c.path).join(',');
+        tasks.push(fetch(`${workerUrl}/api/subs_feed?channels=${encodeURIComponent(chs)}`).then(r => r.json()).then(d => d.items || []).catch(() => []));
+      }
+      if (kws.length > 0) {
+        const kw = kws[Math.floor(Math.random() * kws.length)];
+        tasks.push(fetch(`${workerUrl}/api/list?q=${encodeURIComponent(kw)}&sort=cm&page=1`).then(r => r.json()).then(d => d.items || []).catch(() => []));
+      }
+      tasks.push(fetch(`${workerUrl}/api/list?sort=home&page=1`).then(r => r.json()).then(d => d.items || []).catch(() => []));
+      const lists = await Promise.all(tasks);
+      const merged = [], seen = new Set();
+      for (let i = 0; i < 24; i++) {
+        for (const list of lists) {
+          const it = list[i];
+          if (it && !seen.has(it.vkey)) { seen.add(it.vkey); merged.push(it); }
+        }
+      }
+      return merged;
+    }
+
     async function loadList(append = false) {
       if (!workerUrl) { document.getElementById('setup-banner').classList.remove('hidden'); return; }
-      if (isLoadingList) return;
-      if (append && !hasMoreItems) return;
+      if (isLoadingList || (append && !hasMoreItems)) return;
 
       isLoadingList = true;
       if (!append) {
-        stopAllPreviews();
-        currentPage = 1;
-        hasMoreItems = true;
+        stopAllPreviews(); currentPage = 1; hasMoreItems = true;
         document.getElementById('video-grid').innerHTML = '';
         document.getElementById('matched-channels-wrap').classList.add('hidden');
-      } else {
-        currentPage += 1;
-      }
+      } else { currentPage += 1; }
 
       const loading = document.getElementById('loading-el');
       const manualBtn = document.getElementById('manual-more-btn');
-      loading.classList.remove('hidden');
-      manualBtn.classList.add('hidden');
-      document.getElementById('loading-msg').textContent = append ? `${currentPage}페이지 더 불러오는 중...` : (currentQuery ? `"${currentQuery}" 검색 중...` : '목록을 불러오는 중...');
+      loading.classList.remove('hidden'); manualBtn.classList.add('hidden');
+      document.getElementById('loading-msg').textContent = append ? `${currentPage}페이지 더 불러오는 중...` : '최신 피드를 불러오는 중...';
       document.getElementById('page-num').textContent = `${currentPage}P`;
 
       const sortText = SORT_LABELS[currentSort] || '인기순';
-      const periodText = PERIOD_LABELS[currentPeriod] || '이번 주';
+      const periodText = PERIOD_LABELS[currentPeriod] || '오늘';
       if (currentChannel.path) document.getElementById('list-heading').textContent = `📺 ${currentChannel.name} · ${sortText}`;
-      else if (currentQuery) document.getElementById('list-heading').textContent = `🔎 "${currentQuery}" · ${sortText} (${periodText})`;
-      else if (currentGenre.value) document.getElementById('list-heading').textContent = `${currentGenre.label} · ${sortText} (${periodText})`;
-      else document.getElementById('list-heading').textContent = `전체 동영상 · ${sortText} (${periodText})`;
+      else if (currentQuery) document.getElementById('list-heading').textContent = `🔎 "${currentQuery}" · ${sortText}`;
+      else if (currentGenre.value) document.getElementById('list-heading').textContent = `${currentGenre.label} · ${sortText}`;
+      else document.getElementById('list-heading').textContent = (currentSort === 'mv' || currentSort === 'tr') ? `${sortText} (${periodText})` : sortText;
 
       try {
-        const params = new URLSearchParams({
-          q: currentQuery,
-          sort: currentSort,
-          t: currentPeriod,
-          cat: currentGenre.value,
-          channel: currentChannel.path,
-          page: String(currentPage)
-        });
-        if (currentDuration === 'short') params.set('max_d', '10');
-        else if (currentDuration === 'mid') { params.set('min_d', '10'); params.set('max_d', '30'); }
-        else if (currentDuration === 'long') params.set('min_d', '30');
-        if (hdOnly) params.set('hd', '1');
+        let rawItems = [];
+        let matchedChs = [];
 
-        const res = await fetch(`${workerUrl}/api/list?${params.toString()}`);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
-
-        if (!append && data.channels && data.channels.length > 0 && currentQuery && !currentChannel.path) {
-          const chWrap = document.getElementById('matched-channels-wrap');
-          const chBar = document.getElementById('matched-channels-bar');
-          chWrap.classList.remove('hidden');
-          chBar.innerHTML = data.channels.map(c => `
-            <button onclick="openChannel('${encodeURIComponent(c.name)}', '${encodeURIComponent(c.path)}')" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 bg-amber-500/20 border border-amber-500/40 text-amber-300 active:scale-95 transition">
-              📺 ${escapeHtml(c.name)}
-            </button>
-          `).join('');
+        if (currentSort === 'subs') {
+          if (subscribedChannels.length === 0) {
+            document.getElementById('video-grid').innerHTML = `<div class="col-span-2 text-center text-xs text-zinc-500 py-10">구독 중인 채널이 없습니다.<br>채널 배너에서 [⭐ 구독]을 누르면 여기서 한 번에 모아볼 수 있습니다.</div>`;
+            hasMoreItems = false; return;
+          }
+          const chs = subscribedChannels.slice(0, 6).map(c => c.path).join(',');
+          const res = await fetch(`${workerUrl}/api/subs_feed?channels=${encodeURIComponent(chs)}`);
+          const data = await res.json();
+          rawItems = data.items || [];
+          hasMoreItems = false;
+        } else if (currentSort === 'for_you' && !append) {
+          rawItems = await fetchPersonalizedFeed();
+          hasMoreItems = false;
+        } else {
+          const params = new URLSearchParams({ q: currentQuery, sort: currentSort, t: currentPeriod, cat: currentGenre.value, channel: currentChannel.path, page: String(currentPage) });
+          if (currentDuration === 'short') params.set('max_d', '10');
+          else if (currentDuration === 'mid') { params.set('min_d', '10'); params.set('max_d', '30'); }
+          else if (currentDuration === 'long') params.set('min_d', '30');
+          if (hdOnly) params.set('hd', '1');
+          const res = await fetch(`${workerUrl}/api/list?${params.toString()}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          rawItems = data.items || [];
+          matchedChs = data.channels || [];
         }
 
+        if (!append && matchedChs.length > 0 && currentQuery && !currentChannel.path) {
+          document.getElementById('matched-channels-wrap').classList.remove('hidden');
+          document.getElementById('matched-channels-bar').innerHTML = matchedChs.map(c => `<button onclick="openChannel('${encodeURIComponent(c.name)}', '${encodeURIComponent(c.path)}')" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 bg-amber-500/20 border border-amber-500/40 text-amber-300">📺 ${escapeHtml(c.name)}</button>`).join('');
+        }
+
+        const items = filterFeedItems(rawItems);
         const grid = document.getElementById('video-grid');
-        if (!data.items || data.items.length === 0) {
+        applyGridLayoutClass(grid);
+
+        if (items.length === 0) {
+          if (!append) grid.innerHTML = `<div class="col-span-2 text-center text-xs text-zinc-500 py-10">표시할 새 영상이 없습니다.<br>필터를 조정하거나 [본영상 숨김]을 꺼보세요.</div>`;
           hasMoreItems = false;
-          if (!append) {
-            grid.innerHTML = `<div class="text-center text-xs text-zinc-500 py-10">조건에 맞는 영상이 없습니다.<br>기간이나 길이 필터를 [전체]로 바꿔보세요.</div>`;
-          }
         } else {
-          data.items.forEach(it => { lastItemsMap[it.vkey] = it; });
-          const htmlChunk = data.items.map(buildVideoCardHtml).join('');
+          items.forEach(it => { lastItemsMap[it.vkey] = it; });
+          const htmlChunk = items.map(it => buildVideoCardHtml(it, 'explore')).join('');
           if (append) grid.insertAdjacentHTML('beforeend', htmlChunk);
           else grid.innerHTML = htmlChunk;
-          if (data.items.length < 6) hasMoreItems = false;
-          else manualBtn.classList.remove('hidden');
+          if (hasMoreItems && rawItems.length >= 6) manualBtn.classList.remove('hidden');
+          else hasMoreItems = false;
           observeVisibleThumbs();
         }
       } catch (e) {
-        if (!append) {
-          document.getElementById('video-grid').innerHTML = `<div class="mx-3 bg-rose-950/60 border border-rose-800 rounded-xl p-4 text-xs text-rose-200">불러오기 실패: ${e.message}</div>`;
-        } else {
-          showToast(`추가 로드 실패: ${e.message}`);
-        }
-      } finally {
-        isLoadingList = false;
-        loading.classList.add('hidden');
-      }
+        if (!append) document.getElementById('video-grid').innerHTML = `<div class="mx-3 bg-rose-950/60 border border-rose-800 rounded-xl p-4 text-xs text-rose-200">불러오기 실패: ${e.message}</div>`;
+      } finally { isLoadingList = false; loading.classList.add('hidden'); }
     }
 
-    function loadMore() {
-      if (currentTab === 'explore' && hasMoreItems && !isLoadingList) loadList(true);
-    }
-
+    function loadMore() { if (currentTab === 'explore' && hasMoreItems && !isLoadingList) loadList(true); }
     function setupInfiniteScroll() {
       const sentinel = document.getElementById('scroll-sentinel');
       if (!sentinel) return;
@@ -1428,212 +1399,104 @@
     function handleSearch(e) {
       e.preventDefault();
       const val = document.getElementById('search-input').value.trim();
-      if (/viewkey=([a-zA-Z0-9_-]+)/i.test(val)) {
-        openVideo(val.match(/viewkey=([a-zA-Z0-9_-]+)/i)[1]);
-        return;
-      }
-      if (/\/playlist\/(\d+)/i.test(val)) {
-        switchTab('playlists');
-        openPlaylistDetail(val.match(/\/playlist\/(\d+)/i)[1], true);
-        return;
-      }
+      if (/viewkey=([a-zA-Z0-9_-]+)/i.test(val)) { openVideo(val.match(/viewkey=([a-zA-Z0-9_-]+)/i)[1]); return; }
+      if (/\/playlist\/(\d+)/i.test(val)) { switchTab('playlists'); openPlaylistDetail(val.match(/\/playlist\/(\d+)/i)[1], true); return; }
       if (/pornhub\.com(\/(?:channels|model|pornstar|users)\/[^"?#]+)/i.test(val)) {
         const chPath = val.match(/pornhub\.com(\/(?:channels|model|pornstar|users)\/[^"?#]+)/i)[1];
-        openChannel(encodeURIComponent(chPath.split('/').pop()), encodeURIComponent(chPath));
-        return;
+        openChannel(encodeURIComponent(chPath.split('/').pop()), encodeURIComponent(chPath)); return;
       }
-      currentChannel = { name: '', path: '' };
-      currentGenre = { label: '전체', value: '' };
-      currentQuery = val;
-      currentSort = val ? 'rel' : 'mv';
+      currentChannel = { name: '', path: '' }; currentGenre = { label: '전체', value: '' };
+      currentQuery = val; currentSort = val ? 'rel' : 'home';
       if (val) currentPeriod = 'a';
-      renderFilterBars();
-      renderQuickSubs();
-      loadList(false);
+      renderFilterBars(); renderQuickSubs(); loadList(false);
     }
 
-    // ==================== ⚡ 쇼츠 (인트로 스킵 + 더블탭 ±5초 + 탐색 바) ====================
+    // ==================== ⚡ 쇼츠 ====================
     function initShortiesTab() {
       if (!workerUrl) { openSettings(); return; }
-      if (shortiesItems.length === 0) {
-        loadShorties(false);
-      } else {
-        observeShortiesSlides();
-        if (shortiesActiveIdx >= 0) syncShortiesWindow(shortiesActiveIdx);
-      }
+      if (shortiesItems.length === 0) loadShorties(false);
+      else { observeShortiesSlides(); if (shortiesActiveIdx >= 0) syncShortiesWindow(shortiesActiveIdx); }
     }
 
     function cycleShortiesSkip() {
       const steps = [0, 3, 5, 8];
-      const nextIdx = (steps.indexOf(shortiesSkipSec) + 1) % steps.length;
-      shortiesSkipSec = steps[nextIdx];
+      shortiesSkipSec = steps[(steps.indexOf(shortiesSkipSec) + 1) % steps.length];
       localStorage.setItem('cleanhub_shorty_skip', String(shortiesSkipSec));
       const label = shortiesSkipSec > 0 ? `⏭ 인트로 +${shortiesSkipSec}초` : '⏭ 스킵 OFF';
       document.querySelectorAll('.shorty-skip-btn').forEach(btn => {
         btn.textContent = label;
-        btn.className = shortiesSkipSec > 0
-          ? 'shorty-skip-btn bg-amber-500/90 text-black text-[11px] font-black px-2.5 py-1.5 rounded-full active:scale-95'
-          : 'shorty-skip-btn bg-black/60 backdrop-blur border border-white/15 text-zinc-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95';
+        btn.className = shortiesSkipSec > 0 ? 'shorty-skip-btn bg-amber-500/90 text-black text-[11px] font-black px-2.5 py-1.5 rounded-full active:scale-95' : 'shorty-skip-btn bg-black/60 backdrop-blur border border-white/15 text-zinc-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95';
       });
-      if (shortiesSkipSec > 0 && shortiesActiveIdx >= 0) {
-        const curSlide = document.querySelector(`#shorties-container .shorty-slide[data-idx="${shortiesActiveIdx}"]`);
-        const curVid = curSlide && curSlide.querySelector('video.shorty-video');
-        if (curVid && curVid.currentTime < shortiesSkipSec && (!curVid.duration || curVid.duration > shortiesSkipSec + 3)) {
-          try { curVid.currentTime = shortiesSkipSec; } catch (_) {}
-        }
-      }
       showToast(shortiesSkipSec > 0 ? `쇼츠 앞부분 ${shortiesSkipSec}초 자동 스킵 ON` : '쇼츠 인트로 자동 스킵 OFF');
     }
 
     function unloadShortySlide(idx) {
       const h = shortiesHlsMap.get(idx);
-      if (h) {
-        try { h.destroy(); } catch (_) {}
-        shortiesHlsMap.delete(idx);
-      }
+      if (h) { try { h.destroy(); } catch (_) {} shortiesHlsMap.delete(idx); }
       const slide = document.querySelector(`#shorties-container .shorty-slide[data-idx="${idx}"]`);
-      if (!slide) return;
-      const video = slide.querySelector('video.shorty-video');
-      if (video && video.dataset.loaded) {
-        video.pause();
-        video.removeAttribute('src');
-        video.load();
-        video.dataset.loaded = '';
-        video.dataset.introSkipped = '';
-      }
+      const video = slide && slide.querySelector('video.shorty-video');
+      if (video && video.dataset.loaded) { video.pause(); video.removeAttribute('src'); video.load(); video.dataset.loaded = ''; video.dataset.introSkipped = ''; }
     }
 
     function refreshShorties() {
-      pauseAllShorties();
-      shortiesHlsMap.forEach(h => { try { h.destroy(); } catch (_) {} });
-      shortiesHlsMap.clear();
-      shortiesSeenIds.clear();
-      shortiesHasMore = true;
-      shortiesActiveIdx = -1;
-      loadShorties(false);
+      pauseAllShorties(); shortiesHlsMap.forEach(h => { try { h.destroy(); } catch (_) {} }); shortiesHlsMap.clear();
+      shortiesSeenIds.clear(); shortiesHasMore = true; shortiesActiveIdx = -1; loadShorties(false);
     }
 
     async function loadShorties(append = false) {
-      if (shortiesLoading || !workerUrl) return;
-      if (append && !shortiesHasMore) return;
+      if (shortiesLoading || !workerUrl || (append && !shortiesHasMore)) return;
       shortiesLoading = true;
       const box = document.getElementById('shorties-container');
-      if (!append) {
-        shortiesPage = 1;
-        shortiesItems = [];
-        shortiesHasMore = true;
-        shortiesActiveIdx = -1;
-        box.innerHTML = `<div class="h-full flex flex-col items-center justify-center space-y-2 text-zinc-400 text-xs"><div class="w-7 h-7 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div><p>⚡ Shorties 피드 불러오는 중...</p></div>`;
-      } else {
-        shortiesPage += 1;
-      }
+      if (!append) { shortiesPage = 1; shortiesItems = []; shortiesHasMore = true; shortiesActiveIdx = -1; box.innerHTML = `<div class="h-full flex flex-col items-center justify-center space-y-2 text-zinc-400 text-xs"><div class="w-7 h-7 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div><p>⚡ Shorties 피드 불러오는 중...</p></div>`; }
+      else shortiesPage += 1;
 
       try {
         const excludeParam = Array.from(shortiesSeenIds).slice(-60).join(',');
         const res = await fetch(`${workerUrl}/api/shorties?page=${shortiesPage}&exclude=${encodeURIComponent(excludeParam)}`);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
-
-        const fresh = (data.items || []).filter(it => {
-          const key = it.id || it.vkey || it.videoUrl;
-          if (!key || shortiesSeenIds.has(key)) return false;
-          shortiesSeenIds.add(key);
-          return true;
-        });
-
+        const fresh = (data.items || []).filter(it => { const k = it.id || it.vkey || it.videoUrl; if (!k || shortiesSeenIds.has(k)) return false; shortiesSeenIds.add(k); return true; });
         if (fresh.length === 0) {
-          if (!append) {
-            box.innerHTML = `<div class="h-full flex flex-col items-center justify-center space-y-3 p-6 text-xs text-zinc-400"><p>불러올 쇼츠가 없습니다.</p><button onclick="refreshShorties()" class="bg-amber-500 text-black font-extrabold px-4 py-2 rounded-xl">🔄 다시 시도</button></div>`;
-          } else {
-            shortiesHasMore = false;
-            showToast('더 이상 새로운 쇼츠가 없습니다.');
-          }
+          if (!append) box.innerHTML = `<div class="h-full flex flex-col items-center justify-center space-y-3 p-6 text-xs text-zinc-400"><p>불러올 쇼츠가 없습니다.</p><button onclick="refreshShorties()" class="bg-amber-500 text-black font-extrabold px-4 py-2 rounded-xl">🔄 다시 시도</button></div>`;
+          else { shortiesHasMore = false; showToast('더 이상 새로운 쇼츠가 없습니다.'); }
           return;
         }
-
         const startIdx = shortiesItems.length;
         shortiesItems.push(...fresh);
         const slidesHtml = fresh.map((item, i) => buildShortySlideHtml(item, startIdx + i)).join('');
-        if (!append) box.innerHTML = slidesHtml;
-        else box.insertAdjacentHTML('beforeend', slidesHtml);
+        if (!append) box.innerHTML = slidesHtml; else box.insertAdjacentHTML('beforeend', slidesHtml);
         observeShortiesSlides();
-
-        if (!append) {
-          syncShortiesWindow(0);
-        }
+        if (!append) syncShortiesWindow(0);
       } catch (e) {
-        if (!append) {
-          box.innerHTML = `<div class="h-full flex flex-col items-center justify-center space-y-3 p-6 text-center text-xs text-rose-300"><p>쇼츠 로드 오류: ${escapeHtml(e.message)}</p><button onclick="refreshShorties()" class="bg-amber-500 text-black font-extrabold px-4 py-2 rounded-xl">🔄 다시 시도</button></div>`;
-        }
-      } finally {
-        shortiesLoading = false;
-      }
+        if (!append) box.innerHTML = `<div class="h-full flex flex-col items-center justify-center space-y-3 p-6 text-center text-xs text-rose-300"><p>쇼츠 로드 오류: ${escapeHtml(e.message)}</p><button onclick="refreshShorties()" class="bg-amber-500 text-black font-extrabold px-4 py-2 rounded-xl">🔄 다시 시도</button></div>`;
+      } finally { shortiesLoading = false; }
     }
 
     function buildShortySlideHtml(item, idx) {
       const faved = item.vkey && isFav(item.vkey);
-      const skipBtnClass = shortiesSkipSec > 0
-        ? 'shorty-skip-btn bg-amber-500/90 text-black text-[11px] font-black px-2.5 py-1.5 rounded-full active:scale-95'
-        : 'shorty-skip-btn bg-black/60 backdrop-blur border border-white/15 text-zinc-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95';
-      const skipBtnText = shortiesSkipSec > 0 ? `⏭ 인트로 +${shortiesSkipSec}초` : '⏭ 스킵 OFF';
-
+      const skipBtnClass = shortiesSkipSec > 0 ? 'shorty-skip-btn bg-amber-500/90 text-black text-[11px] font-black px-2.5 py-1.5 rounded-full active:scale-95' : 'shorty-skip-btn bg-black/60 backdrop-blur border border-white/15 text-zinc-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95';
       return `
         <div class="shorty-slide h-full w-full snap-start relative bg-black flex items-center justify-center overflow-hidden" data-idx="${idx}">
-          <video
-            class="shorty-video w-full h-full object-contain bg-black"
-            playsinline
-            webkit-playsinline
-            preload="auto"
-            loop
-            ${shortiesMuted ? 'muted' : ''}
-            poster="${proxyUrl(item.thumb)}"
-            onclick="handleShortyTap(event, this)"
-            ontimeupdate="syncShortySeekBar(this)"
-            onplaying="this.parentElement.querySelector('.shorty-spinner').classList.add('hidden')"
-            onwaiting="this.parentElement.querySelector('.shorty-spinner').classList.remove('hidden')"
-          ></video>
-
-          <div class="shorty-spinner pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <div class="w-9 h-9 border-2 border-amber-500 border-t-transparent rounded-full animate-spin bg-black/40"></div>
-          </div>
-
-          <div class="shorty-seek-toast hidden pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-black/75 text-white text-xs font-black px-4 py-2 rounded-full backdrop-blur-sm"></div>
-
+          <video class="shorty-video w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto" loop ${shortiesMuted ? 'muted' : ''} poster="${proxyUrl(item.thumb)}" onclick="handleShortyTap(event, this)" ontimeupdate="syncShortySeekBar(this)" onplaying="this.parentElement.querySelector('.shorty-spinner').classList.add('hidden')" onwaiting="this.parentElement.querySelector('.shorty-spinner').classList.remove('hidden')"></video>
+          <div class="shorty-spinner pointer-events-none absolute inset-0 z-10 flex items-center justify-center"><div class="w-9 h-9 border-2 border-amber-500 border-t-transparent rounded-full animate-spin bg-black/40"></div></div>
+          <div class="shorty-seek-toast hidden pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-black/75 text-white text-xs font-black px-4 py-2 rounded-full"></div>
           <div class="absolute top-3 left-3 z-20 flex items-center space-x-1.5">
-            <button onclick="refreshShorties()" class="bg-black/60 backdrop-blur border border-white/15 text-zinc-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full active:scale-95">
-              🔄 새로고침
-            </button>
-            <button onclick="cycleShortiesSkip()" class="${skipBtnClass}">
-              ${skipBtnText}
-            </button>
+            <button onclick="refreshShorties()" class="bg-black/60 backdrop-blur border border-white/15 text-zinc-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-full">🔄 새로고침</button>
+            <button onclick="cycleShortiesSkip()" class="${skipBtnClass}">${shortiesSkipSec > 0 ? `⏭ 인트로 +${shortiesSkipSec}초` : '⏭ 스킵 OFF'}</button>
           </div>
-
           <div class="absolute right-3 bottom-20 z-20 flex flex-col items-center space-y-4">
-            <button onclick="toggleShortiesMute()" class="shorty-mute-btn w-11 h-11 rounded-full bg-black/60 backdrop-blur border border-white/15 flex items-center justify-center text-lg active:scale-90">
-              ${shortiesMuted ? '🔇' : '🔊'}
-            </button>
-            ${item.vkey ? `
-              <button onclick="toggleShortyFav(${idx}, this)" class="w-11 h-11 rounded-full bg-black/60 backdrop-blur border border-white/15 flex items-center justify-center text-lg active:scale-90">
-                ${faved ? '❤️' : '🤍'}
-              </button>
-            ` : ''}
-            <button onclick="downloadShorty(${idx})" class="w-11 h-11 rounded-full bg-black/60 backdrop-blur border border-white/15 flex items-center justify-center text-lg active:scale-90">
-              📥
-            </button>
-            ${item.vkey ? `
-              <button onclick="openVideoFromShorty('${item.vkey}')" class="px-2.5 py-2 rounded-xl bg-amber-500 text-black text-[10px] font-black shadow-lg active:scale-95 text-center leading-tight">
-                🎬<br>풀영상
-              </button>
-            ` : ''}
+            <button onclick="toggleShortiesMute()" class="shorty-mute-btn w-11 h-11 rounded-full bg-black/60 border border-white/15 flex items-center justify-center text-lg">${shortiesMuted ? '🔇' : '🔊'}</button>
+            ${item.vkey ? `<button onclick="toggleShortyFav(${idx}, this)" class="w-11 h-11 rounded-full bg-black/60 border border-white/15 flex items-center justify-center text-lg">${faved ? '❤️' : '🤍'}</button>` : ''}
+            <button onclick="downloadShorty(${idx})" class="w-11 h-11 rounded-full bg-black/60 border border-white/15 flex items-center justify-center text-lg">📥</button>
+            ${item.vkey ? `<button onclick="openVideoFromShorty('${item.vkey}')" class="px-2.5 py-2 rounded-xl bg-amber-500 text-black text-[10px] font-black text-center leading-tight">🎬<br>풀영상</button>` : ''}
           </div>
-
           <div class="absolute left-0 right-0 bottom-0 z-10 px-4 pt-8 pb-2.5 bg-gradient-to-t from-black/95 via-black/50 to-transparent pointer-events-none">
             <div class="pointer-events-auto pr-14 space-y-1">
               <div class="flex items-center space-x-1.5">
                 <span class="bg-amber-500 text-black text-[9px] font-black px-1.5 py-0.5 rounded">SHORTIES #${idx + 1}</span>
                 ${item.channel ? `<button onclick="openChannelFromShorty(${idx})" class="text-xs font-extrabold text-amber-300 truncate max-w-[190px]">📺 ${escapeHtml(item.channel)}</button>` : ''}
               </div>
-              <p class="text-sm font-bold text-white line-clamp-2 leading-snug drop-shadow">${escapeHtml(item.title)}</p>
+              <p class="text-sm font-bold text-white line-clamp-2 leading-snug">${escapeHtml(item.title)}</p>
             </div>
             <div class="pointer-events-auto mt-2 flex items-center space-x-2">
               <input type="range" min="0" max="100" value="0" step="0.1" oninput="seekShortyFromBar(this)" class="shorty-seek seek-slider flex-1 cursor-pointer">
@@ -1646,55 +1509,22 @@
     function syncShortySeekBar(video) {
       const slide = video.closest('.shorty-slide');
       if (!slide || !video.duration || isNaN(video.duration)) return;
-      const bar = slide.querySelector('.shorty-seek');
-      const timeEl = slide.querySelector('.shorty-time');
-      if (bar) {
-        bar.max = video.duration;
-        bar.value = video.currentTime || 0;
-      }
-      if (timeEl) {
-        timeEl.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
-      }
+      const bar = slide.querySelector('.shorty-seek'), tEl = slide.querySelector('.shorty-time');
+      if (bar) { bar.max = video.duration; bar.value = video.currentTime || 0; }
+      if (tEl) tEl.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
     }
+    function seekShortyFromBar(inp) { const v = inp.closest('.shorty-slide')?.querySelector('video.shorty-video'); if (v) v.currentTime = parseFloat(inp.value) || 0; }
 
-    function seekShortyFromBar(inputEl) {
-      const slide = inputEl.closest('.shorty-slide');
-      const video = slide && slide.querySelector('video.shorty-video');
-      if (video) {
-        video.currentTime = parseFloat(inputEl.value) || 0;
-      }
-    }
-
-    let shortyLastTap = 0;
-    let shortyLastSide = '';
-    let shortyTapTimer = null;
-
+    let shortyLastTap = 0, shortyLastSide = '', shortyTapTimer = null;
     function handleShortyTap(e, video) {
-      const rect = video.getBoundingClientRect();
-      const side = (e.clientX - rect.left) < rect.width / 2 ? 'left' : 'right';
-      const now = Date.now();
-      const slide = video.closest('.shorty-slide');
-      const toastEl = slide && slide.querySelector('.shorty-seek-toast');
-
+      const side = (e.clientX - video.getBoundingClientRect().left) < video.getBoundingClientRect().width / 2 ? 'left' : 'right';
+      const now = Date.now(), toastEl = video.closest('.shorty-slide')?.querySelector('.shorty-seek-toast');
       if (now - shortyLastTap < 280 && shortyLastSide === side) {
-        clearTimeout(shortyTapTimer);
-        shortyLastTap = 0;
+        clearTimeout(shortyTapTimer); shortyLastTap = 0;
         const delta = side === 'left' ? -5 : 5;
         video.currentTime = Math.max(0, Math.min(video.duration || 9999, (video.currentTime || 0) + delta));
-        if (toastEl) {
-          toastEl.textContent = delta > 0 ? '+5초 ⏩' : '⏪ -5초';
-          toastEl.classList.remove('hidden');
-          clearTimeout(toastEl._t);
-          toastEl._t = setTimeout(() => toastEl.classList.add('hidden'), 600);
-        }
-      } else {
-        shortyLastTap = now;
-        shortyLastSide = side;
-        clearTimeout(shortyTapTimer);
-        shortyTapTimer = setTimeout(() => {
-          toggleShortyPlay(video);
-        }, 250);
-      }
+        if (toastEl) { toastEl.textContent = delta > 0 ? '+5초 ⏩' : '⏪ -5초'; toastEl.classList.remove('hidden'); clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.add('hidden'), 600); }
+      } else { shortyLastTap = now; shortyLastSide = side; clearTimeout(shortyTapTimer); shortyTapTimer = setTimeout(() => toggleShortyPlay(video), 250); }
     }
 
     function observeShortiesSlides() {
@@ -1702,215 +1532,169 @@
       const container = document.getElementById('shorties-container');
       const slides = container.querySelectorAll('.shorty-slide');
       if (slides.length === 0) return;
-
       shortiesObserver = new IntersectionObserver((entries) => {
         if (currentTab !== 'shorties') return;
         entries.forEach(entry => {
           const idx = parseInt(entry.target.dataset.idx, 10);
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-            syncShortiesWindow(idx);
-            if (idx >= shortiesItems.length - 3 && shortiesHasMore) loadShorties(true);
-          }
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) { syncShortiesWindow(idx); if (idx >= shortiesItems.length - 3 && shortiesHasMore) loadShorties(true); }
         });
       }, { root: container, threshold: [0.6] });
-
       slides.forEach(s => shortiesObserver.observe(s));
     }
 
     function syncShortiesWindow(activeIdx) {
       shortiesActiveIdx = activeIdx;
-      const slides = document.querySelectorAll('#shorties-container .shorty-slide');
-      slides.forEach(slide => {
-        const idx = parseInt(slide.dataset.idx, 10);
-        const video = slide.querySelector('video.shorty-video');
-        const item = shortiesItems[idx];
+      document.querySelectorAll('#shorties-container .shorty-slide').forEach(slide => {
+        const idx = parseInt(slide.dataset.idx, 10), video = slide.querySelector('video.shorty-video'), item = shortiesItems[idx];
         if (!video || !item) return;
-
-        if (idx === activeIdx) {
-          loadShortyMedia(video, item, idx, true);
-        } else if (idx === activeIdx + 1) {
-          video.pause();
-          loadShortyMedia(video, item, idx, false);
-        } else if (Math.abs(idx - activeIdx) > 1) {
-          unloadShortySlide(idx);
-        } else {
-          video.pause();
-        }
+        if (idx === activeIdx) loadShortyMedia(video, item, idx, true);
+        else if (idx === activeIdx + 1) { video.pause(); loadShortyMedia(video, item, idx, false); }
+        else if (Math.abs(idx - activeIdx) > 1) unloadShortySlide(idx);
+        else video.pause();
       });
-    }
-
-    async function fallbackExtractShorty(video, item, idx, shouldPlay) {
-      if (!item.vkey || video.dataset.retried) return;
-      video.dataset.retried = '1';
-      try {
-        const res = await fetch(`${workerUrl}/api/extract?vkey=${encodeURIComponent(item.vkey)}`);
-        const data = await res.json();
-        if (data.streams && data.streams.length > 0) {
-          const best = data.streams.find(s => s.format === 'mp4' && /^(720|480)$/.test(String(s.quality)))
-            || data.streams.find(s => s.format === 'mp4')
-            || data.streams[0];
-          item.videoUrl = best.url;
-          item.format = best.format;
-          item.fallbackFull = true;
-          video.dataset.loaded = '';
-          video.dataset.introSkipped = '';
-          loadShortyMedia(video, item, idx, shouldPlay && idx === shortiesActiveIdx);
-        }
-      } catch (_) {}
     }
 
     function applyShortyStartOffset(video, item) {
       if (video.dataset.introSkipped === '1') return;
-      const targetStart = item.startTime > 0
-        ? item.startTime
-        : (shortiesSkipSec > 0 ? shortiesSkipSec : (item.fallbackFull ? 8 : 0));
-      if (targetStart <= 0) {
-        video.dataset.introSkipped = '1';
-        return;
-      }
+      const targetStart = item.startTime > 0 ? item.startTime : (shortiesSkipSec > 0 ? shortiesSkipSec : 0);
+      if (targetStart <= 0) { video.dataset.introSkipped = '1'; return; }
       if (video.duration && !isNaN(video.duration)) {
         video.dataset.introSkipped = '1';
-        if (video.duration > targetStart + 3 && video.currentTime < targetStart) {
-          try { video.currentTime = targetStart; } catch (_) {}
-        }
+        if (video.duration > targetStart + 3 && video.currentTime < targetStart) { try { video.currentTime = targetStart; } catch (_) {} }
       }
     }
 
     function loadShortyMedia(video, item, idx, shouldPlay) {
       video.muted = shortiesMuted;
-      if (video.dataset.loaded) {
-        if (shouldPlay) {
-          applyShortyStartOffset(video, item);
-          video.play().catch(() => {});
-        }
-        return;
-      }
-
-      video.dataset.loaded = '1';
-      video.dataset.introSkipped = '';
+      if (video.dataset.loaded) { if (shouldPlay) { applyShortyStartOffset(video, item); video.play().catch(() => {}); } return; }
+      video.dataset.loaded = '1'; video.dataset.introSkipped = '';
       const src = proxyUrl(item.videoUrl, '&shorty=1');
-      if (shortiesHlsMap.has(idx)) {
-        try { shortiesHlsMap.get(idx).destroy(); } catch (_) {}
-        shortiesHlsMap.delete(idx);
-      }
-
-      const tryPlayIfActive = () => {
-        applyShortyStartOffset(video, item);
-        if (idx === shortiesActiveIdx && currentTab === 'shorties') {
-          video.play().catch(() => {});
-        }
-      };
-
-      video.onloadedmetadata = tryPlayIfActive;
-
+      if (shortiesHlsMap.has(idx)) { try { shortiesHlsMap.get(idx).destroy(); } catch (_) {} shortiesHlsMap.delete(idx); }
+      const tryPlay = () => { applyShortyStartOffset(video, item); if (idx === shortiesActiveIdx && currentTab === 'shorties') video.play().catch(() => {}); };
+      video.onloadedmetadata = tryPlay;
       if (item.format === 'hls' || item.videoUrl.includes('.m3u8')) {
         if (Hls.isSupported()) {
-          const h = new Hls({
-            maxBufferLength: 6,
-            maxMaxBufferLength: 12,
-            startLevel: 0,
-            capLevelToPlayerSize: true,
-            enableWorker: true
-          });
-          h.loadSource(src);
-          h.attachMedia(video);
-          h.on(Hls.Events.MANIFEST_PARSED, tryPlayIfActive);
-          h.on(Hls.Events.ERROR, (_, data) => {
-            if (data.fatal) fallbackExtractShorty(video, item, idx, shouldPlay);
-          });
+          const h = new Hls({ maxBufferLength: 6, maxMaxBufferLength: 12, startLevel: 0, capLevelToPlayerSize: true, enableWorker: true });
+          h.loadSource(src); h.attachMedia(video); h.on(Hls.Events.MANIFEST_PARSED, tryPlay);
           shortiesHlsMap.set(idx, h);
-        } else {
-          video.src = src;
-          video.onerror = () => fallbackExtractShorty(video, item, idx, shouldPlay);
-          if (shouldPlay) video.play().catch(() => {});
-        }
-      } else {
-        video.src = src;
-        video.oncanplay = () => {
-          applyShortyStartOffset(video, item);
-          if (idx === shortiesActiveIdx && currentTab === 'shorties' && video.paused) {
-            video.play().catch(() => {});
-          }
-        };
-        video.onerror = () => fallbackExtractShorty(video, item, idx, shouldPlay);
-        if (shouldPlay) video.play().catch(() => {});
-      }
+        } else { video.src = src; if (shouldPlay) video.play().catch(() => {}); }
+      } else { video.src = src; video.oncanplay = tryPlay; if (shouldPlay) video.play().catch(() => {}); }
     }
 
-    function pauseAllShorties() {
-      document.querySelectorAll('#shorties-container video.shorty-video').forEach(v => v.pause());
-    }
-
-    function toggleShortyPlay(video) {
-      if (video.paused) video.play().catch(() => {});
-      else video.pause();
-    }
-
+    function pauseAllShorties() { document.querySelectorAll('#shorties-container video.shorty-video').forEach(v => v.pause()); }
+    function toggleShortyPlay(video) { if (video.paused) video.play().catch(() => {}); else video.pause(); }
     function toggleShortiesMute() {
       shortiesMuted = !shortiesMuted;
       document.querySelectorAll('#shorties-container video.shorty-video').forEach(v => { v.muted = shortiesMuted; });
       document.querySelectorAll('.shorty-mute-btn').forEach(b => { b.textContent = shortiesMuted ? '🔇' : '🔊'; });
-      showToast(shortiesMuted ? '🔇 음소거됨' : '🔊 소리 켜짐');
     }
-
     function toggleShortyFav(idx, btn) {
-      const item = shortiesItems[idx];
-      if (!item || !item.vkey) return;
-      lastItemsMap[item.vkey] = {
-        vkey: item.vkey, title: item.title, thumb: item.thumb, thumbHd: item.thumb,
-        preview: item.videoUrl, channel: item.channel, channelUrl: item.channelUrl, duration: item.duration || ''
-      };
-      toggleFavoriteByVkey(item.vkey);
-      btn.textContent = isFav(item.vkey) ? '❤️' : '🤍';
+      const item = shortiesItems[idx]; if (!item || !item.vkey) return;
+      lastItemsMap[item.vkey] = { vkey: item.vkey, title: item.title, thumb: item.thumb, thumbHd: item.thumb, preview: item.videoUrl, channel: item.channel, channelUrl: item.channelUrl, duration: '' };
+      toggleFavoriteByVkey(item.vkey); btn.textContent = isFav(item.vkey) ? '❤️' : '🤍';
     }
-
-    function openVideoFromShorty(vkey) {
-      pauseAllShorties();
-      openVideo(vkey);
-    }
-
-    function openChannelFromShorty(idx) {
-      const item = shortiesItems[idx];
-      if (!item) return;
-      pauseAllShorties();
-      openChannel(encodeURIComponent(item.channel || ''), encodeURIComponent(item.channelUrl || ''));
-    }
-
+    function openVideoFromShorty(vkey) { pauseAllShorties(); openVideo(vkey); }
+    function openChannelFromShorty(idx) { const item = shortiesItems[idx]; if (!item) return; pauseAllShorties(); openChannel(encodeURIComponent(item.channel || ''), encodeURIComponent(item.channelUrl || '')); }
     function downloadShorty(idx) {
-      const item = shortiesItems[idx];
-      if (!item || !item.videoUrl) return;
+      const item = shortiesItems[idx]; if (!item || !item.videoUrl) return;
       const safeTitle = (item.title || 'shorty').slice(0, 35).replace(/[^\w가-힣.-]/g, '_');
       if (item.format !== 'hls' && !item.videoUrl.includes('.m3u8')) {
-        const a = document.createElement('a');
-        a.href = proxyUrl(item.videoUrl, `&dl=1&name=${encodeURIComponent(safeTitle)}`);
-        a.download = `${safeTitle}.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        const a = document.createElement('a'); a.href = proxyUrl(item.videoUrl, `&dl=1&name=${encodeURIComponent(safeTitle)}`); a.download = `${safeTitle}.mp4`; document.body.appendChild(a); a.click(); a.remove();
+        if (item.vkey) markVideoDownloaded(item.vkey);
         showToast('쇼츠 클립 다운로드를 시작했습니다!');
-      } else {
-        startDownloadKeepAlive();
-        enqueueHlsDownload(item.title, safeTitle, item.videoUrl, false, 'HD');
+      } else { startDownloadKeepAlive(); enqueueHlsDownload(item.title, safeTitle, item.videoUrl, false, 'HD', item.vkey || ''); }
+    }
+
+    // ==================== 찜 폴더 & 일괄 다운로드 ====================
+    function renderFavFoldersBar() {
+      const bar = document.getElementById('fav-folders-bar');
+      const all = ['전체', ...favFolders, '미분류'];
+      bar.innerHTML = all.map(f => `<button onclick="selectFavFolder('${f.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${currentFavFolder === f ? 'bg-rose-500 text-white' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}">${escapeHtml(f)}</button>`).join('')
+        + `<button onclick="createFavFolder()" class="px-2.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 bg-zinc-800 text-amber-300">+ 폴더</button>`;
+    }
+
+    function selectFavFolder(name) { currentFavFolder = name; renderFavorites(); }
+
+    function createFavFolder() {
+      const name = prompt('새 찜 폴더 이름을 입력하세요:');
+      if (!name || !name.trim()) return;
+      const clean = name.trim().slice(0, 15);
+      if (!favFolders.includes(clean)) { favFolders.push(clean); localStorage.setItem('cleanhub_fav_folders', JSON.stringify(favFolders)); }
+      renderFavFoldersBar();
+      showToast(`폴더 "${clean}" 생성됨`);
+    }
+
+    function assignFavFolder(vkey) {
+      const item = favorites.find(f => f.vkey === vkey); if (!item) return;
+      const options = [...favFolders, '미분류'];
+      const curIdx = options.indexOf(item.folder || '미분류');
+      const next = options[(curIdx + 1) % options.length];
+      item.folder = next === '미분류' ? '' : next;
+      localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites));
+      renderFavorites();
+      showToast(`폴더 이동: ${next}`);
+    }
+
+    function toggleBatchMode(scope) {
+      if (batchModeScope === scope) { exitBatchMode(); return; }
+      batchModeScope = scope; batchSelected.clear();
+      document.getElementById(`${scope}-batch-bar`).classList.remove('hidden');
+      updateBatchCountUI();
+      if (scope === 'favorites') renderFavorites();
+      else if (scope === 'playlist') renderPlaylistGridItems();
+    }
+
+    function exitBatchMode() {
+      if (!batchModeScope) return;
+      const prev = batchModeScope;
+      batchModeScope = ''; batchSelected.clear();
+      document.getElementById('favorites-batch-bar')?.classList.add('hidden');
+      document.getElementById('playlist-batch-bar')?.classList.add('hidden');
+      if (prev === 'favorites') renderFavorites();
+      else if (prev === 'playlist') renderPlaylistGridItems();
+    }
+
+    function toggleBatchItem(vkey) {
+      if (batchSelected.has(vkey)) batchSelected.delete(vkey); else batchSelected.add(vkey);
+      updateBatchCountUI();
+      if (batchModeScope === 'favorites') renderFavorites();
+      else if (batchModeScope === 'playlist') renderPlaylistGridItems();
+    }
+
+    function selectAllBatch(scope) {
+      const list = scope === 'favorites' ? getFilteredFavorites() : currentPlaylistItems;
+      list.forEach(it => batchSelected.add(it.vkey));
+      updateBatchCountUI();
+      if (scope === 'favorites') renderFavorites();
+      else renderPlaylistGridItems();
+    }
+
+    function updateBatchCountUI() {
+      if (!batchModeScope) return;
+      const el = document.getElementById(`${batchModeScope}-batch-count`);
+      if (el) el.textContent = `${batchSelected.size}개 선택됨`;
+    }
+
+    async function runBatchDownload() {
+      const vkeys = Array.from(batchSelected);
+      if (vkeys.length === 0) { showToast('다운로드할 영상을 선택해 주세요.'); return; }
+      exitBatchMode();
+      showToast(`${vkeys.length}개 영상 일괄 다운로드를 시작합니다!`);
+      for (const vk of vkeys) {
+        await quickDownloadByVkey(null, vk, null);
       }
     }
 
     // ==================== 보관함 (구독 + 플레이리스트) ====================
-    function renderPlaylistsTab() {
-      renderSubsList();
-      renderSavedPlaylists();
-    }
+    function renderPlaylistsTab() { renderSubsList(); renderSavedPlaylists(); }
 
     function renderSavedPlaylists() {
-      const listWrap = document.getElementById('playlists-list-wrap');
-      const detailWrap = document.getElementById('playlist-detail-wrap');
-      detailWrap.classList.add('hidden');
-      listWrap.classList.remove('hidden');
-
+      const listWrap = document.getElementById('playlists-list-wrap'), detailWrap = document.getElementById('playlist-detail-wrap');
+      detailWrap.classList.add('hidden'); listWrap.classList.remove('hidden');
       if (savedPlaylists.length === 0) {
-        listWrap.innerHTML = `<div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-500">저장된 플레이리스트가 없습니다.<br>위 입력창에 플레이리스트 URL(/playlist/숫자)을 넣어 저장하세요.</div>`;
+        listWrap.innerHTML = `<div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-500">저장된 플레이리스트가 없습니다.</div>`;
         return;
       }
-
       listWrap.innerHTML = savedPlaylists.map(pl => `
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 flex items-center space-x-3">
           <div onclick="openPlaylistDetail('${pl.id}', false)" class="w-24 aspect-video bg-black rounded-xl overflow-hidden shrink-0 cursor-pointer">
@@ -1938,19 +1722,21 @@
       savedPlaylists = savedPlaylists.filter(p => p.id !== plId);
       localStorage.setItem('cleanhub_saved_playlists', JSON.stringify(savedPlaylists));
       renderSavedPlaylists();
-      showToast('플레이리스트 북마크를 삭제했습니다.');
+    }
+
+    function renderPlaylistGridItems() {
+      const grid = document.getElementById('playlist-videos-grid');
+      applyGridLayoutClass(grid);
+      grid.innerHTML = currentPlaylistItems.map(it => buildVideoCardHtml(it, 'playlist')).join('');
     }
 
     async function openPlaylistDetail(plId, saveBookmark = false) {
       if (!workerUrl) { openSettings(); return; }
-      stopAllPreviews();
-      const listWrap = document.getElementById('playlists-list-wrap');
-      const detailWrap = document.getElementById('playlist-detail-wrap');
-      const grid = document.getElementById('playlist-videos-grid');
-      listWrap.classList.add('hidden');
-      detailWrap.classList.remove('hidden');
+      stopAllPreviews(); exitBatchMode();
+      const listWrap = document.getElementById('playlists-list-wrap'), detailWrap = document.getElementById('playlist-detail-wrap'), grid = document.getElementById('playlist-videos-grid');
+      listWrap.classList.add('hidden'); detailWrap.classList.remove('hidden');
       document.getElementById('playlist-detail-title').textContent = '불러오는 중...';
-      grid.innerHTML = `<div class="py-10 text-center text-xs text-zinc-400">플레이리스트 영상을 가져오는 중...</div>`;
+      grid.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-zinc-400">플레이리스트 영상을 가져오는 중...</div>`;
 
       try {
         const res = await fetch(`${workerUrl}/api/playlist?id=${encodeURIComponent(plId)}`);
@@ -1958,160 +1744,213 @@
         if (data.error) throw new Error(data.error);
         const title = data.title || `플레이리스트 #${plId}`;
         document.getElementById('playlist-detail-title').textContent = title;
-
         if (saveBookmark || !savedPlaylists.some(p => p.id === plId)) {
-          savedPlaylists = [
-            { id: plId, title, thumb: data.thumb || '', count: data.count || (data.items ? data.items.length : 0) },
-            ...savedPlaylists.filter(p => p.id !== plId)
-          ];
+          savedPlaylists = [{ id: plId, title, thumb: data.thumb || '', count: data.count || (data.items ? data.items.length : 0) }, ...savedPlaylists.filter(p => p.id !== plId)];
           localStorage.setItem('cleanhub_saved_playlists', JSON.stringify(savedPlaylists));
         }
-
-        if (!data.items || data.items.length === 0) {
-          grid.innerHTML = `<div class="mx-3 bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-xs text-zinc-500">표시할 영상이 없습니다 (비공개 상태일 수 있습니다).</div>`;
-        } else {
-          data.items.forEach(it => { lastItemsMap[it.vkey] = it; });
-          grid.innerHTML = data.items.map(buildVideoCardHtml).join('');
-          observeVisibleThumbs();
-        }
-      } catch (e) {
-        grid.innerHTML = `<div class="mx-3 bg-rose-950/60 border border-rose-800 rounded-xl p-4 text-xs text-rose-200">오류: ${e.message}</div>`;
-      }
+        currentPlaylistItems = data.items || [];
+        if (currentPlaylistItems.length === 0) grid.innerHTML = `<div class="col-span-2 mx-3 bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-xs text-zinc-500">표시할 영상이 없습니다.</div>`;
+        else { currentPlaylistItems.forEach(it => { lastItemsMap[it.vkey] = it; }); renderPlaylistGridItems(); observeVisibleThumbs(); }
+      } catch (e) { grid.innerHTML = `<div class="col-span-2 mx-3 bg-rose-950/60 border border-rose-800 rounded-xl p-4 text-xs text-rose-200">오류: ${e.message}</div>`; }
     }
 
-    function backToPlaylists() { stopAllPreviews(); renderSavedPlaylists(); }
+    function backToPlaylists() { stopAllPreviews(); exitBatchMode(); renderSavedPlaylists(); }
 
     // ==================== 찜 & 최근 기록 ====================
     function toggleFavoriteByVkey(vkey) {
       const idx = favorites.findIndex(f => f.vkey === vkey);
-      if (idx >= 0) {
-        favorites.splice(idx, 1);
-        showToast('찜 목록에서 제거했습니다.');
-      } else {
-        const meta = lastItemsMap[vkey]
-          || watchHistory.find(h => h.vkey === vkey)
-          || (currentVideoMeta && currentVideoMeta.vkey === vkey ? currentVideoMeta : null);
+      if (idx >= 0) { favorites.splice(idx, 1); showToast('찜 목록에서 제거했습니다.'); }
+      else {
+        const meta = lastItemsMap[vkey] || watchHistory.find(h => h.vkey === vkey) || (currentVideoMeta && currentVideoMeta.vkey === vkey ? currentVideoMeta : null);
         if (!meta) return;
-        favorites.unshift({
-          vkey: meta.vkey, title: meta.title, thumb: meta.thumb, thumbHd: meta.thumbHd || meta.thumb,
-          preview: meta.preview || '', channel: meta.channel || '', channelUrl: meta.channelUrl || '', duration: meta.duration || ''
-        });
+        favorites.unshift({ vkey: meta.vkey, title: meta.title, thumb: meta.thumb, thumbHd: meta.thumbHd || meta.thumb, preview: meta.preview || '', channel: meta.channel || '', channelUrl: meta.channelUrl || '', duration: meta.duration || '', folder: '' });
         showToast('❤️ 찜한 영상에 저장했습니다!');
       }
       localStorage.setItem('cleanhub_favorites', JSON.stringify(favorites));
-      updateFavBadge();
-      updatePlayerFavButton();
+      updateFavBadge(); updatePlayerFavButton();
       if (currentTab === 'favorites') { renderFavorites(); observeVisibleThumbs(); }
       else if (currentTab === 'history') { renderHistory(); observeVisibleThumbs(); }
-      else {
-        document.querySelectorAll(`button[onclick="toggleFavoriteByVkey('${vkey}')"]`).forEach(btn => {
-          btn.textContent = isFav(vkey) ? '❤️' : '🤍';
-        });
-      }
+      else document.querySelectorAll(`button[onclick="toggleFavoriteByVkey('${vkey}')"]`).forEach(btn => { btn.textContent = isFav(vkey) ? '❤️' : '🤍'; });
     }
 
     function toggleCurrentFavorite() { if (currentVideoMeta) toggleFavoriteByVkey(currentVideoMeta.vkey); }
-    function updatePlayerFavButton() {
-      if (!currentVideoMeta) return;
-      document.getElementById('player-fav-btn').textContent = isFav(currentVideoMeta.vkey) ? '❤️' : '🤍';
+    function updatePlayerFavButton() { if (currentVideoMeta) document.getElementById('player-fav-btn').textContent = isFav(currentVideoMeta.vkey) ? '❤️' : '🤍'; }
+
+    function getFilteredFavorites() {
+      if (currentFavFolder === '전체') return favorites;
+      if (currentFavFolder === '미분류') return favorites.filter(f => !f.folder);
+      return favorites.filter(f => f.folder === currentFavFolder);
     }
 
     function renderFavorites() {
+      renderFavFoldersBar();
       const grid = document.getElementById('favorites-grid');
-      if (favorites.length === 0) {
-        grid.innerHTML = `<div class="mx-3 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-10 text-center text-xs text-zinc-500">아직 찜한 영상이 없습니다.</div>`;
-        return;
-      }
-      grid.innerHTML = favorites.map(buildVideoCardHtml).join('');
+      applyGridLayoutClass(grid);
+      const list = getFilteredFavorites();
+      if (list.length === 0) { grid.innerHTML = `<div class="col-span-2 mx-3 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-10 text-center text-xs text-zinc-500">이 폴더에 찜한 영상이 없습니다.</div>`; return; }
+      grid.innerHTML = list.map(it => buildVideoCardHtml(it, 'favorites')).join('');
     }
 
     function clearFavorites() {
       if (favorites.length === 0 || !confirm('찜한 영상을 모두 삭제할까요?')) return;
-      favorites = [];
-      localStorage.setItem('cleanhub_favorites', '[]');
-      updateFavBadge();
-      updatePlayerFavButton();
-      renderFavorites();
+      favorites = []; localStorage.setItem('cleanhub_favorites', '[]'); updateFavBadge(); updatePlayerFavButton(); renderFavorites();
     }
 
     function addToHistory(meta) {
       if (!meta || !meta.vkey) return;
-      watchHistory = [meta, ...watchHistory.filter(h => h.vkey !== meta.vkey)].slice(0, 30);
+      watchHistory = [meta, ...watchHistory.filter(h => h.vkey !== meta.vkey)].slice(0, 50);
       localStorage.setItem('cleanhub_history', JSON.stringify(watchHistory));
     }
 
     function renderHistory() {
       const grid = document.getElementById('history-grid');
-      if (watchHistory.length === 0) {
-        grid.innerHTML = `<div class="mx-3 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-10 text-center text-xs text-zinc-500">최근에 재생한 영상이 없습니다.</div>`;
-        return;
-      }
-      grid.innerHTML = watchHistory.map(buildVideoCardHtml).join('');
+      applyGridLayoutClass(grid);
+      if (watchHistory.length === 0) { grid.innerHTML = `<div class="col-span-2 mx-3 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-10 text-center text-xs text-zinc-500">최근에 재생한 영상이 없습니다.</div>`; return; }
+      grid.innerHTML = watchHistory.map(it => buildVideoCardHtml(it, 'history')).join('');
     }
 
     function clearHistory() {
       if (watchHistory.length === 0 || !confirm('최근 본 영상 기록을 모두 지울까요?')) return;
-      watchHistory = [];
-      localStorage.setItem('cleanhub_history', '[]');
-      renderHistory();
+      watchHistory = []; localStorage.setItem('cleanhub_history', '[]'); renderHistory();
     }
 
-    // ==================== 커스텀 하단 컨트롤 바 + 제스처 + 이어보기 ====================
+    // ==================== 플레이어: 미니모드 + 밝기/볼륨 스와이프 + A-B반복 + 타임스탬프 + 자동연속재생 ====================
     const mainVideo = document.getElementById('video-el');
     const seekInput = document.getElementById('player-seek');
     const ctrlPlayBtn = document.getElementById('ctrl-play-btn');
+    const miniPlayBtn = document.getElementById('mini-play-btn');
     const ctrlMuteBtn = document.getElementById('ctrl-mute-btn');
     const ctrlTimeEl = document.getElementById('ctrl-time');
 
+    function minimizePlayer() {
+      isPlayerMinimized = true;
+      document.getElementById('player-modal').classList.add('mini-mode');
+      document.getElementById('mini-player-title').textContent = currentVideoMeta ? currentVideoMeta.title : '재생 중...';
+      document.body.style.overflow = '';
+    }
+
+    function restorePlayer() {
+      isPlayerMinimized = false;
+      document.getElementById('player-modal').classList.remove('mini-mode');
+      document.body.style.overflow = 'hidden';
+    }
+
     function syncPlayerControlUI() {
-      ctrlPlayBtn.textContent = mainVideo.paused ? '▶' : '⏸';
+      const icon = mainVideo.paused ? '▶' : '⏸';
+      ctrlPlayBtn.textContent = icon;
+      miniPlayBtn.textContent = icon;
       ctrlMuteBtn.textContent = (mainVideo.muted || mainVideo.volume === 0) ? '🔇' : '🔊';
       const dur = mainVideo.duration;
       if (dur && !isNaN(dur) && isFinite(dur)) {
-        if (!isSeekingBar) {
-          seekInput.max = dur;
-          seekInput.value = mainVideo.currentTime || 0;
-        }
+        if (!isSeekingBar) { seekInput.max = dur; seekInput.value = mainVideo.currentTime || 0; }
         ctrlTimeEl.textContent = `${formatTime(mainVideo.currentTime)} / ${formatTime(dur)}`;
-      } else {
-        ctrlTimeEl.textContent = `${formatTime(mainVideo.currentTime)} / 0:00`;
-      }
+      } else { ctrlTimeEl.textContent = `${formatTime(mainVideo.currentTime)} / 0:00`; }
     }
 
-    function toggleVideoPlay() {
-      if (mainVideo.paused) mainVideo.play().catch(() => {});
-      else mainVideo.pause();
-    }
-
-    function toggleVideoMute() {
-      mainVideo.muted = !mainVideo.muted;
-      syncPlayerControlUI();
-    }
-
+    function toggleVideoPlay() { if (mainVideo.paused) mainVideo.play().catch(() => {}); else mainVideo.pause(); }
+    function toggleVideoMute() { mainVideo.muted = !mainVideo.muted; syncPlayerControlUI(); }
     function togglePlayerFullscreen() {
       const stage = document.getElementById('player-stage');
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else if (stage.requestFullscreen) {
-        stage.requestFullscreen().catch(() => {
-          if (mainVideo.webkitEnterFullscreen) mainVideo.webkitEnterFullscreen();
-        });
-      } else if (mainVideo.webkitEnterFullscreen) {
-        mainVideo.webkitEnterFullscreen();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => { if (mainVideo.webkitEnterFullscreen) mainVideo.webkitEnterFullscreen(); });
+      else if (mainVideo.webkitEnterFullscreen) mainVideo.webkitEnterFullscreen();
+    }
+
+    // 하이라이트 타임스탬프
+    function addHighlightBookmark() {
+      if (!currentVideoMeta || !currentVideoMeta.vkey) return;
+      const t = Math.floor(mainVideo.currentTime || 0);
+      const list = videoBookmarks[currentVideoMeta.vkey] || [];
+      if (!list.includes(t)) { list.push(t); list.sort((a, b) => a - b); videoBookmarks[currentVideoMeta.vkey] = list; localStorage.setItem('cleanhub_bookmarks', JSON.stringify(videoBookmarks)); }
+      renderPlayerBookmarks();
+      showToast(`🔖 하이라이트 저장: ${formatTime(t)}`);
+    }
+
+    function removeHighlightBookmark(sec) {
+      if (!currentVideoMeta) return;
+      videoBookmarks[currentVideoMeta.vkey] = (videoBookmarks[currentVideoMeta.vkey] || []).filter(x => x !== sec);
+      localStorage.setItem('cleanhub_bookmarks', JSON.stringify(videoBookmarks));
+      renderPlayerBookmarks();
+    }
+
+    function renderPlayerBookmarks() {
+      const bar = document.getElementById('player-bookmarks-bar');
+      const list = (currentVideoMeta && videoBookmarks[currentVideoMeta.vkey]) || [];
+      if (list.length === 0) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      bar.innerHTML = list.map(sec => `
+        <span class="inline-flex items-center bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold rounded-full overflow-hidden">
+          <button onclick="document.getElementById('video-el').currentTime=${sec}" class="px-2 py-0.5">🔖 ${formatTime(sec)}</button>
+          <button onclick="removeHighlightBookmark(${sec})" class="pr-2 pl-1 text-zinc-400 hover:text-rose-400">✕</button>
+        </span>
+      `).join('');
+    }
+
+    // A-B 구간 반복
+    function resetAbLoop() {
+      abLoopA = null; abLoopB = null;
+      const btn = document.getElementById('ab-loop-btn');
+      btn.textContent = '🔁 A-B 반복';
+      btn.className = 'px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-extrabold shrink-0';
+    }
+
+    function cycleAbLoop() {
+      const btn = document.getElementById('ab-loop-btn');
+      if (abLoopA === null) {
+        abLoopA = mainVideo.currentTime || 0;
+        btn.textContent = `🔁 A(${formatTime(abLoopA)}) → B지정`;
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[11px] font-extrabold shrink-0';
+        showToast(`시작점 A(${formatTime(abLoopA)}) 설정됨`);
+      } else if (abLoopB === null) {
+        const cur = mainVideo.currentTime || 0;
+        if (cur <= abLoopA + 1) { showToast('B 지점은 A보다 뒤쪽이어야 합니다.'); return; }
+        abLoopB = cur;
+        btn.textContent = `🔁 ${formatTime(abLoopA)}~${formatTime(abLoopB)} ✕`;
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold shrink-0';
+        mainVideo.currentTime = abLoopA;
+        showToast(`구간 반복 시작 (${formatTime(abLoopA)} ~ ${formatTime(abLoopB)})`);
+      } else {
+        resetAbLoop();
+        showToast('A-B 구간 반복 해제');
       }
     }
+
+    // 자동 연속 재생
+    function updateAutoNextBtn() {
+      const btn = document.getElementById('auto-next-btn');
+      btn.textContent = autoPlayNext ? '⏭ 연속재생 ON' : '⏭ 연속재생 OFF';
+      btn.className = autoPlayNext ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold shrink-0' : 'px-2.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-400 text-[11px] font-extrabold shrink-0';
+    }
+    function toggleAutoPlayNext() { autoPlayNext = !autoPlayNext; localStorage.setItem('cleanhub_autonext', String(autoPlayNext)); updateAutoNextBtn(); }
+
+    function cancelUpNext() {
+      clearInterval(upNextTimer); upNextTimer = null; upNextTarget = null;
+      document.getElementById('upnext-overlay').classList.add('hidden');
+    }
+    function playUpNextNow() { const vk = upNextTarget; cancelUpNext(); if (vk) openVideo(vk); }
+
+    mainVideo.addEventListener('ended', () => {
+      if (abLoopA !== null && abLoopB !== null) { mainVideo.currentTime = abLoopA; mainVideo.play().catch(() => {}); return; }
+      if (!autoPlayNext || !currentRelatedList || currentRelatedList.length === 0) return;
+      const next = currentRelatedList[0];
+      if (!next || !next.vkey) return;
+      upNextTarget = next.vkey;
+      let sec = 5;
+      document.getElementById('upnext-title').textContent = next.title;
+      document.getElementById('upnext-sec').textContent = String(sec);
+      document.getElementById('upnext-overlay').classList.remove('hidden');
+      clearInterval(upNextTimer);
+      upNextTimer = setInterval(() => {
+        sec--;
+        if (sec <= 0) playUpNextNow();
+        else document.getElementById('upnext-sec').textContent = String(sec);
+      }, 1000);
+    });
 
     seekInput.addEventListener('pointerdown', () => { isSeekingBar = true; });
     seekInput.addEventListener('touchstart', () => { isSeekingBar = true; }, { passive: true });
-    seekInput.addEventListener('input', () => {
-      const val = parseFloat(seekInput.value) || 0;
-      const dur = mainVideo.duration || 0;
-      ctrlTimeEl.textContent = `${formatTime(val)} / ${formatTime(dur)}`;
-    });
-    seekInput.addEventListener('change', () => {
-      mainVideo.currentTime = parseFloat(seekInput.value) || 0;
-      isSeekingBar = false;
-    });
+    seekInput.addEventListener('input', () => { ctrlTimeEl.textContent = `${formatTime(parseFloat(seekInput.value) || 0)} / ${formatTime(mainVideo.duration || 0)}`; });
+    seekInput.addEventListener('change', () => { mainVideo.currentTime = parseFloat(seekInput.value) || 0; isSeekingBar = false; });
     seekInput.addEventListener('pointerup', () => { isSeekingBar = false; });
     seekInput.addEventListener('touchend', () => { isSeekingBar = false; });
 
@@ -2121,120 +1960,90 @@
     mainVideo.addEventListener('loadedmetadata', syncPlayerControlUI);
 
     function saveCurrentProgress() {
-      if (!currentVideoMeta || !currentVideoMeta.vkey) return;
-      if (!mainVideo || !mainVideo.duration || isNaN(mainVideo.duration) || mainVideo.duration < 15) return;
-      watchProgress[currentVideoMeta.vkey] = {
-        time: Math.floor(mainVideo.currentTime),
-        duration: Math.floor(mainVideo.duration),
-        updated: Date.now()
-      };
+      if (!currentVideoMeta || !currentVideoMeta.vkey || !mainVideo.duration || isNaN(mainVideo.duration) || mainVideo.duration < 15) return;
+      watchProgress[currentVideoMeta.vkey] = { time: Math.floor(mainVideo.currentTime), duration: Math.floor(mainVideo.duration), updated: Date.now() };
       const keys = Object.keys(watchProgress);
-      if (keys.length > 100) {
-        keys.sort((a, b) => (watchProgress[b].updated || 0) - (watchProgress[a].updated || 0));
-        keys.slice(100).forEach(k => delete watchProgress[k]);
-      }
+      if (keys.length > 100) { keys.sort((a, b) => (watchProgress[b].updated || 0) - (watchProgress[a].updated || 0)); keys.slice(100).forEach(k => delete watchProgress[k]); }
       localStorage.setItem('cleanhub_progress', JSON.stringify(watchProgress));
     }
 
     let lastProgressSave = 0;
     mainVideo.addEventListener('timeupdate', () => {
+      if (abLoopA !== null && abLoopB !== null && mainVideo.currentTime >= abLoopB) {
+        mainVideo.currentTime = abLoopA;
+      }
       syncPlayerControlUI();
       const now = Date.now();
-      if (now - lastProgressSave > 3000) {
-        lastProgressSave = now;
-        saveCurrentProgress();
-      }
+      if (now - lastProgressSave > 3000) { lastProgressSave = now; saveCurrentProgress(); }
     });
 
+    // 제스처: 더블탭 ±10초, 길게 누르기 2배속, 좌/우 상하 스와이프 밝기·볼륨
     (function initPlayerGestures() {
       const overlay = document.getElementById('gesture-overlay');
       const seekL = document.getElementById('gesture-seek-left');
       const seekR = document.getElementById('gesture-seek-right');
       const speedBadge = document.getElementById('gesture-speed-badge');
+      const hudBadge = document.getElementById('gesture-hud-badge');
 
-      let lastTapTime = 0;
-      let lastTapSide = '';
-      let singleTapTimer = null;
-      let longPressTimer = null;
-      let isLongPressing = false;
-      let prevRate = 1;
-      let startX = 0, startY = 0;
+      let lastTapTime = 0, lastTapSide = '', singleTapTimer = null, longPressTimer = null;
+      let isLongPressing = false, prevRate = 1, startX = 0, startY = 0;
+      let swipeMode = '', startVal = 0;
 
-      const flashBadge = (el) => {
-        el.classList.remove('hidden');
-        clearTimeout(el._t);
+      const flashBadge = (el, txt) => {
+        if (txt) el.textContent = txt;
+        el.classList.remove('hidden'); clearTimeout(el._t);
         el._t = setTimeout(() => el.classList.add('hidden'), 650);
       };
 
       const onDown = (clientX, clientY) => {
-        startX = clientX;
-        startY = clientY;
-        isLongPressing = false;
+        startX = clientX; startY = clientY; isLongPressing = false; swipeMode = '';
         clearTimeout(longPressTimer);
         longPressTimer = setTimeout(() => {
-          isLongPressing = true;
-          prevRate = mainVideo.playbackRate || 1;
-          mainVideo.playbackRate = 2.0;
-          speedBadge.classList.remove('hidden');
+          isLongPressing = true; prevRate = mainVideo.playbackRate || 1; mainVideo.playbackRate = 2.0; speedBadge.classList.remove('hidden');
         }, 380);
+      };
+
+      const onMove = (clientX, clientY) => {
+        const dx = clientX - startX, dy = startY - clientY;
+        if (!swipeMode && Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx)) {
+          clearTimeout(longPressTimer);
+          const rect = overlay.getBoundingClientRect();
+          if ((startX - rect.left) < rect.width / 2) { swipeMode = 'brightness'; startVal = playerBrightness; }
+          else { swipeMode = 'volume'; startVal = mainVideo.muted ? 0 : mainVideo.volume; }
+        }
+        if (swipeMode === 'brightness') {
+          playerBrightness = Math.max(0.3, Math.min(1.6, startVal + dy / 180));
+          mainVideo.style.filter = `brightness(${playerBrightness.toFixed(2)})`;
+          flashBadge(hudBadge, `☀️ 밝기 ${Math.round(playerBrightness * 100)}%`);
+        } else if (swipeMode === 'volume') {
+          const nv = Math.max(0, Math.min(1, startVal + dy / 180));
+          mainVideo.muted = nv === 0; mainVideo.volume = nv;
+          syncPlayerControlUI();
+          flashBadge(hudBadge, `🔊 볼륨 ${Math.round(nv * 100)}%`);
+        }
       };
 
       const onUp = (clientX) => {
         clearTimeout(longPressTimer);
-        if (isLongPressing) {
-          isLongPressing = false;
-          mainVideo.playbackRate = prevRate;
-          speedBadge.classList.add('hidden');
-          return;
-        }
+        if (swipeMode) { swipeMode = ''; return; }
+        if (isLongPressing) { isLongPressing = false; mainVideo.playbackRate = prevRate; speedBadge.classList.add('hidden'); return; }
         const rect = overlay.getBoundingClientRect();
         const side = (clientX - rect.left) < rect.width / 2 ? 'left' : 'right';
         const now = Date.now();
-
         if (now - lastTapTime < 280 && lastTapSide === side) {
-          clearTimeout(singleTapTimer);
-          lastTapTime = 0;
-          if (side === 'left') {
-            mainVideo.currentTime = Math.max(0, (mainVideo.currentTime || 0) - 10);
-            flashBadge(seekL);
-          } else {
-            mainVideo.currentTime = Math.min(mainVideo.duration || 999999, (mainVideo.currentTime || 0) + 10);
-            flashBadge(seekR);
-          }
+          clearTimeout(singleTapTimer); lastTapTime = 0;
+          if (side === 'left') { mainVideo.currentTime = Math.max(0, (mainVideo.currentTime || 0) - 10); flashBadge(seekL); }
+          else { mainVideo.currentTime = Math.min(mainVideo.duration || 999999, (mainVideo.currentTime || 0) + 10); flashBadge(seekR); }
           syncPlayerControlUI();
-        } else {
-          lastTapTime = now;
-          lastTapSide = side;
-          clearTimeout(singleTapTimer);
-          singleTapTimer = setTimeout(() => {
-            toggleVideoPlay();
-          }, 260);
-        }
+        } else { lastTapTime = now; lastTapSide = side; clearTimeout(singleTapTimer); singleTapTimer = setTimeout(() => toggleVideoPlay(), 260); }
       };
 
-      const onCancel = () => {
-        clearTimeout(longPressTimer);
-        if (isLongPressing) {
-          isLongPressing = false;
-          mainVideo.playbackRate = prevRate;
-          speedBadge.classList.add('hidden');
-        }
-      };
+      const onCancel = () => { clearTimeout(longPressTimer); swipeMode = ''; if (isLongPressing) { isLongPressing = false; mainVideo.playbackRate = prevRate; speedBadge.classList.add('hidden'); } };
 
-      overlay.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
-        onDown(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-      overlay.addEventListener('touchmove', (e) => {
-        if (Math.abs(e.touches[0].clientX - startX) > 15 || Math.abs(e.touches[0].clientY - startY) > 15) onCancel();
-      }, { passive: true });
-      overlay.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        const touch = e.changedTouches[0];
-        onUp(touch.clientX);
-      });
+      overlay.addEventListener('touchstart', (e) => { if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      overlay.addEventListener('touchmove', (e) => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      overlay.addEventListener('touchend', (e) => { e.preventDefault(); onUp(e.changedTouches[0].clientX); });
       overlay.addEventListener('touchcancel', onCancel);
-
       overlay.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
       overlay.addEventListener('mouseup', (e) => onUp(e.clientX));
       overlay.addEventListener('mouseleave', onCancel);
@@ -2242,20 +2051,15 @@
 
     async function openVideo(vkey) {
       if (!workerUrl) { openSettings(); return; }
-      stopAllPreviews();
-      saveCurrentProgress();
+      stopAllPreviews(); saveCurrentProgress(); cancelUpNext(); resetAbLoop();
 
-      const modal = document.getElementById('player-modal');
-      const pLoading = document.getElementById('player-loading');
+      const modal = document.getElementById('player-modal'), pLoading = document.getElementById('player-loading');
       const known = lastItemsMap[vkey] || favorites.find(f => f.vkey === vkey) || watchHistory.find(h => h.vkey === vkey);
 
       if (hls) { hls.destroy(); hls = null; }
-      mainVideo.pause();
-      mainVideo.removeAttribute('src');
-      mainVideo.load();
-      seekInput.value = 0;
-      ctrlTimeEl.textContent = '0:00 / 0:00';
-      ctrlPlayBtn.textContent = '▶';
+      mainVideo.pause(); mainVideo.removeAttribute('src'); mainVideo.load();
+      mainVideo.style.filter = 'brightness(1)'; playerBrightness = 1.0;
+      seekInput.value = 0; ctrlTimeEl.textContent = '0:00 / 0:00'; ctrlPlayBtn.textContent = '▶';
       document.getElementById('speed-select').value = '1';
       document.getElementById('player-scroll-body').scrollTop = 0;
       document.getElementById('player-related-wrap').classList.add('hidden');
@@ -2264,9 +2068,8 @@
       updatePlayerChannelUI(known ? known.channel : '');
       document.getElementById('quality-select').innerHTML = `<option>화질 분석 중...</option>`;
 
-      pLoading.classList.remove('hidden');
-      modal.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
+      restorePlayer();
+      pLoading.classList.remove('hidden'); modal.classList.remove('hidden');
 
       try {
         const res = await fetch(`${workerUrl}/api/extract?vkey=${encodeURIComponent(vkey)}`);
@@ -2275,48 +2078,34 @@
         if (!data.streams || data.streams.length === 0) throw new Error('재생 가능한 스트림이 없습니다.');
 
         currentStreams = data.streams;
+        currentRelatedList = data.related || [];
         currentVideoMeta = {
-          vkey,
-          title: data.title,
-          thumb: data.thumb || (known ? known.thumb : ''),
-          thumbHd: data.thumbHd || (known ? (known.thumbHd || known.thumb) : ''),
-          preview: known ? (known.preview || '') : '',
-          channel: data.channel || (known ? (known.channel || '') : ''),
-          channelUrl: data.channelUrl || (known ? (known.channelUrl || '') : ''),
-          duration: known ? (known.duration || '') : ''
+          vkey, title: data.title, thumb: data.thumb || (known ? known.thumb : ''), thumbHd: data.thumbHd || (known ? (known.thumbHd || known.thumb) : ''),
+          preview: known ? (known.preview || '') : '', channel: data.channel || (known ? (known.channel || '') : ''), channelUrl: data.channelUrl || (known ? (known.channelUrl || '') : ''), duration: known ? (known.duration || '') : ''
         };
         if (data.thumb) updateStoredThumb(vkey, data.thumb, data.thumbHd || data.thumb);
         addToHistory(currentVideoMeta);
         pendingResumeApplied = false;
 
         document.getElementById('player-title').textContent = currentVideoMeta.title;
+        document.getElementById('mini-player-title').textContent = currentVideoMeta.title;
         updatePlayerChannelUI(currentVideoMeta.channel);
-        updatePlayerFavButton();
-        updateSubButtons();
+        updatePlayerFavButton(); updateSubButtons(); renderPlayerBookmarks();
 
-        const sel = document.getElementById('quality-select');
-        sel.innerHTML = currentStreams.map((s, idx) =>
-          `<option value="${idx}">${s.quality}p (${s.format.toUpperCase()})</option>`
-        ).join('');
-
-        renderPlayerRelated(data.related || []);
+        document.getElementById('quality-select').innerHTML = currentStreams.map((s, idx) => `<option value="${idx}">${s.quality}p (${s.format.toUpperCase()})</option>`).join('');
+        renderPlayerRelated(currentRelatedList);
         pLoading.classList.add('hidden');
         switchQuality(0);
-      } catch (e) {
-        pLoading.classList.add('hidden');
-        showToast(`추출 실패: ${e.message}`);
-        closePlayer();
-      }
+      } catch (e) { pLoading.classList.add('hidden'); showToast(`추출 실패: ${e.message}`); closePlayer(); }
     }
 
     function renderPlayerRelated(list) {
-      const wrap = document.getElementById('player-related-wrap');
-      const box = document.getElementById('player-related-list');
+      const wrap = document.getElementById('player-related-wrap'), box = document.getElementById('player-related-list');
       if (!list || list.length === 0) { wrap.classList.add('hidden'); return; }
       list.forEach(it => { lastItemsMap[it.vkey] = it; });
       wrap.classList.remove('hidden');
       box.innerHTML = list.map(it => `
-        <div onclick="openVideo('${it.vkey}')" class="flex items-center space-x-3 bg-zinc-950/80 hover:bg-zinc-800/80 border border-zinc-800/80 rounded-xl p-2 cursor-pointer active:scale-[0.99] transition">
+        <div onclick="openVideo('${it.vkey}')" class="flex items-center space-x-3 bg-zinc-950/80 hover:bg-zinc-800/80 border border-zinc-800/80 rounded-xl p-2 cursor-pointer">
           <div class="relative w-28 aspect-video bg-black rounded-lg overflow-hidden shrink-0">
             <img src="${proxyUrl(it.thumbHd || it.thumb)}" onload="this.classList.remove('opacity-0')" onerror="fallbackThumb(this, '${encodeURIComponent(it.thumb || '')}', '${it.vkey}')" loading="lazy" class="w-full h-full object-cover">
             ${it.duration ? `<span class="absolute bottom-1 right-1 bg-black/85 text-[9px] font-bold text-white px-1 rounded">${escapeHtml(it.duration)}</span>` : ''}
@@ -2330,17 +2119,9 @@
     }
 
     function updatePlayerChannelUI(channelName) {
-      const topEl = document.getElementById('player-channel-top');
-      const btnEl = document.getElementById('player-channel-btn');
-      const nameEl = document.getElementById('player-channel-name');
-      if (channelName) {
-        topEl.textContent = channelName;
-        nameEl.textContent = channelName;
-        btnEl.classList.remove('hidden');
-      } else {
-        topEl.textContent = 'CleanHub 팝업 플레이어';
-        btnEl.classList.add('hidden');
-      }
+      const topEl = document.getElementById('player-channel-top'), btnEl = document.getElementById('player-channel-btn'), nameEl = document.getElementById('player-channel-name');
+      if (channelName) { topEl.textContent = channelName; nameEl.textContent = channelName; btnEl.classList.remove('hidden'); }
+      else { topEl.textContent = 'CleanHub 팝업 플레이어'; btnEl.classList.add('hidden'); }
     }
 
     function applyInitialResumeIfAny(video) {
@@ -2348,256 +2129,33 @@
       pendingResumeApplied = true;
       const saved = watchProgress[currentVideoMeta.vkey];
       if (saved && saved.time > 5 && (!saved.duration || saved.time < saved.duration - 10)) {
-        video.currentTime = saved.time;
-        showToast(`⏩ 이어보기: ${formatTime(saved.time)}부터 재생합니다`);
+        video.currentTime = saved.time; showToast(`⏩ 이어보기: ${formatTime(saved.time)}부터 재생합니다`);
       }
     }
 
     function switchQuality(idx) {
-      const stream = currentStreams[parseInt(idx, 10)];
-      if (!stream) return;
+      const stream = currentStreams[parseInt(idx, 10)]; if (!stream) return;
       const currentTime = mainVideo.currentTime || 0;
-
       if (hls) { hls.destroy(); hls = null; }
       const proxied = proxyUrl(stream.url);
-
+      const onReady = () => { if (currentTime > 1) mainVideo.currentTime = currentTime; else applyInitialResumeIfAny(mainVideo); mainVideo.play().catch(() => {}); };
       if (stream.format === 'hls' || stream.url.includes('.m3u8')) {
-        if (Hls.isSupported()) {
-          hls = new Hls();
-          hls.loadSource(proxied);
-          hls.attachMedia(mainVideo);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (currentTime > 1) mainVideo.currentTime = currentTime;
-            else applyInitialResumeIfAny(mainVideo);
-            mainVideo.play().catch(() => {});
-          });
-        } else {
-          mainVideo.src = proxied;
-          mainVideo.onloadedmetadata = () => {
-            if (currentTime > 1) mainVideo.currentTime = currentTime;
-            else applyInitialResumeIfAny(mainVideo);
-            mainVideo.play().catch(() => {});
-          };
-        }
-      } else {
-        mainVideo.src = proxied;
-        mainVideo.onloadedmetadata = () => {
-          if (currentTime > 1) mainVideo.currentTime = currentTime;
-          else applyInitialResumeIfAny(mainVideo);
-          mainVideo.play().catch(() => {});
-        };
-      }
+        if (Hls.isSupported()) { hls = new Hls(); hls.loadSource(proxied); hls.attachMedia(mainVideo); hls.on(Hls.Events.MANIFEST_PARSED, onReady); }
+        else { mainVideo.src = proxied; mainVideo.onloadedmetadata = onReady; }
+      } else { mainVideo.src = proxied; mainVideo.onloadedmetadata = onReady; }
     }
 
     function closePlayer() {
+      cancelUpNext(); resetAbLoop();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       saveCurrentProgress();
-      mainVideo.pause();
-      mainVideo.removeAttribute('src');
-      mainVideo.load();
+      mainVideo.pause(); mainVideo.removeAttribute('src'); mainVideo.load();
       if (hls) { hls.destroy(); hls = null; }
-      seekInput.value = 0;
-      ctrlTimeEl.textContent = '0:00 / 0:00';
-      ctrlPlayBtn.textContent = '▶';
-      document.getElementById('player-modal').classList.add('hidden');
+      isPlayerMinimized = false;
+      const modal = document.getElementById('player-modal');
+      modal.classList.remove('mini-mode'); modal.classList.add('hidden');
       document.body.style.overflow = '';
     }
 
-    // ==================== 백그라운드 다운로드 대기열 엔진 ====================
-    function updateGlobalDlBar(title, pct, detail) {
-      const barWrap = document.getElementById('global-dl-bar');
-      const queueBadge = document.getElementById('global-dl-queue-badge');
-      if (!activeDownloadTask) { barWrap.classList.add('hidden'); return; }
-      barWrap.classList.remove('hidden');
-      document.getElementById('global-dl-title').textContent = title;
-      document.getElementById('global-dl-pct').textContent = `${pct}%`;
-      document.getElementById('global-dl-progress').style.width = `${pct}%`;
-      document.getElementById('global-dl-detail').textContent = detail;
-
-      if (downloadQueue.length > 0) {
-        queueBadge.textContent = `대기 +${downloadQueue.length}`;
-        queueBadge.classList.remove('hidden');
-      } else {
-        queueBadge.classList.add('hidden');
-      }
-    }
-
-    function cancelActiveDownload() {
-      if (activeDownloadTask && activeDownloadTask.controller) {
-        activeDownloadTask.cancelled = true;
-        activeDownloadTask.controller.abort();
-        showToast('현재 다운로드를 취소했습니다.');
-      }
-    }
-
-    function downloadCurrent() {
-      if (currentStreams.length === 0 || !currentVideoMeta) return;
-      const idx = parseInt(document.getElementById('quality-select').value, 10);
-      const stream = currentStreams[idx];
-      if (!stream) return;
-
-      const rawTitle = currentVideoMeta.title;
-      const safeTitle = rawTitle.slice(0, 40).replace(/[^\w가-힣.-]/g, '_');
-
-      if (stream.format === 'mp4' && !stream.url.includes('.m3u8')) {
-        const dlUrl = proxyUrl(stream.url, `&dl=1&name=${encodeURIComponent(safeTitle)}`);
-        const a = document.createElement('a');
-        a.href = dlUrl;
-        a.download = `${safeTitle}.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        showToast(`MP4(${stream.quality}p) 다운로드를 시작했습니다! (앱을 닫아도 유지)`);
-        return;
-      }
-
-      startDownloadKeepAlive();
-      const hasMp4Alt = currentStreams.some(s => s.format === 'mp4' && !s.url.includes('.m3u8'));
-      enqueueHlsDownload(rawTitle, safeTitle, stream.url, hasMp4Alt, stream.quality);
-    }
-
-    function enqueueHlsDownload(title, safeTitle, streamUrl, hasMp4Alt, quality = '') {
-      downloadQueue.push({
-        id: Date.now() + Math.random(),
-        title, safeTitle, streamUrl, hasMp4Alt, quality,
-        controller: new AbortController(),
-        cancelled: false
-      });
-      if (activeDownloadTask) {
-        updateGlobalDlBar(activeDownloadTask.title, activeDownloadTask.pct || 0, activeDownloadTask.detail || '백그라운드 다운로드 진행 중...');
-        showToast(`대기열에 추가됨 (대기 ${downloadQueue.length}건)`);
-      } else {
-        const qLabel = quality ? `(${quality}p) ` : '';
-        showToast(`${qLabel}백그라운드 다운로드 시작! 다른 탭/앱으로 이동해도 유지됩니다.`);
-        processDownloadQueue();
-      }
-    }
-
-    async function processDownloadQueue() {
-      if (activeDownloadTask || downloadQueue.length === 0) return;
-      activeDownloadTask = downloadQueue.shift();
-      startDownloadKeepAlive();
-      activeDownloadTask.pct = 0;
-      activeDownloadTask.detail = '재생목록(.m3u8) 분석 중...';
-      updateGlobalDlBar(activeDownloadTask.title, 0, activeDownloadTask.detail);
-
-      const { signal } = activeDownloadTask.controller;
-      const toFetchUrl = (rawBase, line) => {
-        const trimmed = line.trim();
-        if (trimmed.startsWith(workerUrl)) return trimmed;
-        if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return proxyUrl(trimmed);
-        try { return proxyUrl(new URL(trimmed, rawBase).href); } catch (_) { return trimmed; }
-      };
-
-      const fetchChunkSafe = async (url) => {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          if (signal.aborted) throw new Error('CANCELLED');
-          const res = await fetch(url, { signal });
-          if (!res.ok) {
-            if (attempt === 2) throw new Error(`조각 응답 오류 (HTTP ${res.status})`);
-            continue;
-          }
-          const buf = await res.arrayBuffer();
-          if (buf.byteLength === 0) throw new Error('빈 영상 조각 수신');
-          const head = new TextDecoder().decode(buf.slice(0, 15)).trim().toLowerCase();
-          if (head.startsWith('<!doctype') || head.startsWith('<html')) throw new Error('서버 차단으로 오류 페이지 수신됨');
-          return buf;
-        }
-      };
-
-      try {
-        let rawBaseUrl = activeDownloadTask.streamUrl;
-        let text = await fetch(proxyUrl(rawBaseUrl), { signal }).then(r => {
-          if (!r.ok) throw new Error(`재생목록 로드 실패 (${r.status})`);
-          return r.text();
-        });
-
-        if (text.includes('#EXT-X-STREAM-INF')) {
-          const nextLine = text.split(/\r?\n/).find(l => l.trim() && !l.startsWith('#'));
-          if (nextLine) {
-            const subUrl = toFetchUrl(rawBaseUrl, nextLine);
-            if (!nextLine.trim().startsWith(workerUrl)) {
-              try { rawBaseUrl = new URL(nextLine.trim(), rawBaseUrl).href; } catch (_) {}
-            }
-            text = await fetch(subUrl, { signal }).then(r => {
-              if (!r.ok) throw new Error(`하위 목록 로드 실패 (${r.status})`);
-              return r.text();
-            });
-          }
-        }
-
-        if (/#EXT-X-KEY:[^\n]*METHOD=AES-128/i.test(text)) {
-          throw new Error(activeDownloadTask.hasMp4Alt ? '암호화된 HLS입니다. 화질 목록에서 (MP4)를 선택해 주세요.' : '암호화(AES-128) 영상이라 브라우저 병합을 지원하지 않습니다.');
-        }
-
-        const segs = [];
-        let isFmp4 = false;
-        const mapMatch = text.match(/#EXT-X-MAP:[^\n]*URI="([^"]+)"/i);
-        if (mapMatch && mapMatch[1]) { isFmp4 = true; segs.push(toFetchUrl(rawBaseUrl, mapMatch[1])); }
-
-        text.split(/\r?\n/).forEach(line => {
-          const l = line.trim();
-          if (l && !l.startsWith('#')) {
-            if (/\.m4s(\?|$)/i.test(l)) isFmp4 = true;
-            segs.push(toFetchUrl(rawBaseUrl, l));
-          }
-        });
-
-        if (segs.length === 0) throw new Error('영상 조각을 찾지 못했습니다.');
-
-        const chunks = new Array(segs.length);
-        let done = 0;
-        for (let i = 0; i < segs.length; i += 4) {
-          if (signal.aborted) throw new Error('CANCELLED');
-          const batch = segs.slice(i, i + 4);
-          await Promise.all(batch.map(async (u, j) => {
-            chunks[i + j] = await fetchChunkSafe(u);
-            done++;
-            const pct = Math.round((done / segs.length) * 100);
-            activeDownloadTask.pct = pct;
-            activeDownloadTask.detail = `백그라운드 병합 중 (${done} / ${segs.length}) · 다른 탭/앱 이동 가능`;
-            updateGlobalDlBar(activeDownloadTask.title, pct, activeDownloadTask.detail);
-          }));
-        }
-
-        const ext = isFmp4 ? 'mp4' : 'ts';
-        const mime = isFmp4 ? 'video/mp4' : 'video/mp2t';
-        const blob = new Blob(chunks, { type: mime });
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = `${activeDownloadTask.safeTitle}.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        showToast(`✅ 저장 완료: ${activeDownloadTask.safeTitle}.${ext}`);
-      } catch (e) {
-        if (e.name !== 'AbortError' && e.message !== 'CANCELLED') showToast(`다운로드 중단: ${e.message}`);
-      } finally {
-        activeDownloadTask = null;
-        if (downloadQueue.length > 0) {
-          processDownloadQueue();
-        } else {
-          stopDownloadKeepAlive();
-          updateGlobalDlBar('', 0, '');
-        }
-      }
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !document.getElementById('player-modal').classList.contains('hidden')) closePlayer();
-    });
-
-    // 초기화
-    initBackButtonGuard();
-    updateAutoPreviewBtn();
-    renderFilterBars();
-    renderQuickSubs();
-    updateFavBadge();
-    setupInfiniteScroll();
-    if (workerUrl) loadList(false);
-    else document.getElementById('setup-banner').classList.remove('hidden');
-  </script>
-</body>
-</html>
+    // ==================== 백그라운드 다운로드 대기열 ====================
+    function updateGlobalDlBar(
